@@ -19,6 +19,22 @@ const DEPARTMENTS = [
   "General Medicine",
 ];
 
+// Price filter dropdown ranges (inclusive bounds, sent to the API as minFee/maxFee)
+const FEE_RANGES: { min: string; max: string; label: string }[] = [
+  { min: "", max: "", label: "Any Price" },
+  { min: "", max: "1000", label: "Up to ৳1,000" },
+  { min: "1000", max: "1500", label: "৳1,000 – ৳1,500" },
+  { min: "1500", max: "2000", label: "৳1,500 – ৳2,000" },
+  { min: "2000", max: "", label: "৳2,000 & above" },
+];
+
+function feeRangeLabel(min: string, max: string): string {
+  if (min && max) return `৳${min} – ৳${max}`;
+  if (min) return `৳${min} & above`;
+  if (max) return `Up to ৳${max}`;
+  return "Any Price";
+}
+
 export default function DoctorsPage() {
   const router = useRouter();
   const params = useSearchParams();
@@ -28,6 +44,7 @@ export default function DoctorsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
 
   const [q, setQ] = useState(params.get("q") ?? "");
   const [department, setDepartment] = useState(params.get("department") ?? "");
@@ -67,6 +84,13 @@ export default function DoctorsPage() {
       .then((res) => setWishlistIds(res.doctorIds ?? []))
       .catch(() => {});
   }, [user]);
+
+  // Distinct cities for the city dropdown (dynamic from MongoDB)
+  useEffect(() => {
+    apiFetch<{ cities: string[] }>("/doctors/cities")
+      .then((res) => setCities(res.cities ?? []))
+      .catch(() => setCities([]));
+  }, []);
 
   const applyFilters = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +132,13 @@ export default function DoctorsPage() {
     }
   };
 
+  // Current fee selection as a dropdown key; unknown URL values (e.g. old bookmarks)
+  // are preserved as a dynamically added option instead of being dropped
+  const feeKey = `${minFee}-${maxFee}`;
+  const knownFeeRange = FEE_RANGES.some((r) => `${r.min}-${r.max}` === feeKey);
+  // Make sure a city from the URL always appears in the dropdown, even before/if the fetch returns
+  const cityOptions = city && !cities.includes(city) ? [city, ...cities] : cities;
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
       <div>
@@ -115,14 +146,30 @@ export default function DoctorsPage() {
         <p className="text-sm text-muted-foreground mt-1">Filter verified doctors by department, location, fee, and rating.</p>
       </div>
 
-      <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-7">
+      <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-6">
         <input placeholder="Search name / specialty" value={q} onChange={(e) => setQ(e.target.value)} className="rounded-lg border px-3 py-2 text-sm lg:col-span-2" />
         <select value={department} onChange={(e) => setDepartment(e.target.value)} className="rounded-lg border px-3 py-2 text-sm bg-background">
           {DEPARTMENTS.map((d) => <option key={d || "all"} value={d}>{d || "All Departments"}</option>)}
         </select>
-        <input placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
-        <input type="number" placeholder="Min ৳" value={minFee} onChange={(e) => setMinFee(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
-        <input type="number" placeholder="Max ৳" value={maxFee} onChange={(e) => setMaxFee(e.target.value)} className="rounded-lg border px-3 py-2 text-sm" />
+        <select value={city} onChange={(e) => setCity(e.target.value)} className="rounded-lg border px-3 py-2 text-sm bg-background" aria-label="City">
+          <option value="">All Cities</option>
+          {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select
+          value={feeKey}
+          onChange={(e) => {
+            const [min = "", max = ""] = e.target.value.split("-");
+            setMinFee(min);
+            setMaxFee(max);
+          }}
+          className="rounded-lg border px-3 py-2 text-sm bg-background"
+          aria-label="Price range"
+        >
+          {FEE_RANGES.map((r) => (
+            <option key={`${r.min}-${r.max}`} value={`${r.min}-${r.max}`}>{r.label}</option>
+          ))}
+          {!knownFeeRange && <option value={feeKey}>{feeRangeLabel(minFee, maxFee)}</option>}
+        </select>
         <div className="flex gap-2">
           <select value={sort} onChange={(e) => setSort(e.target.value)} className="w-full rounded-lg border px-2 py-2 text-sm bg-background">
             <option value="rating">Top Rated</option>
