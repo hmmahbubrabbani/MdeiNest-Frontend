@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Search, ShieldCheck, Star, Stethoscope } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Search, ShieldCheck, Star, Stethoscope } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 const DEPARTMENTS = [
@@ -29,6 +30,25 @@ const TESTIMONIALS = [
   { name: "Farhana Islam", quote: "AI triage pointed me straight to dermatology without guesswork.", rating: "5.0" },
 ];
 
+// Hero banner: full-cover background photos that play one after another
+const HERO_SLIDES = [
+  {
+    image: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=1600&q=75",
+    title: "Verified specialists, guaranteed slots, smarter triage.",
+    subtitle: "Connect with licensed clinics and medical specialists for online or in-person consultations.",
+  },
+  {
+    image: "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=1600&q=75",
+    title: "Consult a trusted specialist without the waiting room.",
+    subtitle: "Search by specialty or city and book an online or in-person visit in minutes.",
+  },
+  {
+    image: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=1600&q=75",
+    title: "Wards, slots and clinics — all in one place.",
+    subtitle: "Live availability across departments so you always get a guaranteed slot.",
+  },
+];
+
 interface DoctorItem {
   _id: string;
   name: string;
@@ -45,12 +65,25 @@ export default function HomePage() {
   const [city, setCity] = useState("");
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
   const [slide, setSlide] = useState(0);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
 
   useEffect(() => {
     apiFetch<{ doctors: DoctorItem[] }>("/doctors?limit=6&sort=rating")
       .then((res) => setDoctors(res.doctors ?? []))
       .catch(() => setDoctors([]));
   }, []);
+
+  // Auto-advance the hero banner one image after another (pauses on hover)
+  useEffect(() => {
+    if (heroPaused) return;
+    const timer = setTimeout(() => setHeroIndex((i) => (i + 1) % HERO_SLIDES.length), 6000);
+    return () => clearTimeout(timer);
+  }, [heroIndex, heroPaused]);
+
+  const goToHero = (index: number) => {
+    setHeroIndex((index + HERO_SLIDES.length) % HERO_SLIDES.length);
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,40 +95,108 @@ export default function HomePage() {
 
   return (
     <div className="space-y-20 pb-16">
-      {/* Hero */}
-      <section className="bg-gradient-to-b from-teal-500/10 to-transparent py-16 px-4">
-        <div className="mx-auto max-w-4xl text-center space-y-6">
-          <motion.h1
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-4xl sm:text-5xl font-bold tracking-tight"
-          >
-            Verified specialists, guaranteed slots, smarter triage.
-          </motion.h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Connect with licensed clinics and medical specialists for online or in-person consultations.
-          </p>
-
-          <form onSubmit={handleSearch} className="mx-auto max-w-2xl grid sm:grid-cols-3 gap-2 rounded-2xl border bg-background p-2 shadow-sm">
-            <div className="flex items-center gap-2 px-3">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <input
-                placeholder="Specialty or doctor"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full bg-transparent text-sm outline-none"
+      {/* Hero: full-cover background photos playing one after another */}
+      <section className="px-4 pt-8">
+        <div
+          className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border bg-background"
+          onMouseEnter={() => setHeroPaused(true)}
+          onMouseLeave={() => setHeroPaused(false)}
+        >
+          {/* Background images — only the active one is visible */}
+          <div className="absolute inset-0" aria-hidden="true">
+            {HERO_SLIDES.map((item, i) => (
+              <Image
+                key={item.image}
+                src={item.image}
+                alt=""
+                fill
+                priority={i === 0}
+                sizes="(max-width: 1280px) 100vw, 1280px"
+                className={`hero-slide-img object-cover transition-opacity duration-700 ${
+                  i === heroIndex ? "is-active opacity-100" : "opacity-0"
+                }`}
               />
-            </div>
-            <input
-              placeholder="City (e.g., Dhaka)"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="rounded-lg border sm:border-0 sm:border-l px-3 py-2 text-sm outline-none"
-            />
-            <button type="submit" className="rounded-xl bg-teal-600 py-2.5 text-sm font-medium text-white hover:bg-teal-700">
-              Search Care
-            </button>
-          </form>
+            ))}
+          </div>
+
+          {/* Scrim so the copy stays readable over the photos */}
+          <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
+
+          {/* Copy + specialist search */}
+          <div className="relative z-10 mx-auto flex min-h-[420px] max-w-3xl flex-col items-center justify-center gap-7 px-6 py-14 text-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={heroIndex}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -18 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+                className="space-y-4"
+              >
+                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight">
+                  {HERO_SLIDES[heroIndex].title}
+                </h1>
+                <p className="mx-auto max-w-2xl text-muted-foreground">
+                  {HERO_SLIDES[heroIndex].subtitle}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            <form onSubmit={handleSearch} className="grid w-full max-w-2xl gap-2 rounded-2xl border bg-background/95 p-2 shadow-sm sm:grid-cols-3">
+              <div className="flex items-center gap-2 px-3">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <input
+                  placeholder="Specialty or doctor"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+              </div>
+              <input
+                placeholder="City (e.g., Dhaka)"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="rounded-lg border sm:border-0 sm:border-l px-3 py-2 text-sm outline-none"
+              />
+              <button type="submit" className="rounded-xl bg-teal-600 py-2.5 text-sm font-medium text-white hover:bg-teal-700">
+                Search Care
+              </button>
+            </form>
+          </div>
+
+          {/* Previous / next */}
+          <button
+            type="button"
+            aria-label="Previous slide"
+            onClick={() => goToHero(heroIndex - 1)}
+            className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border bg-background/85 p-2 text-muted-foreground shadow-sm transition-colors hover:bg-background"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next slide"
+            onClick={() => goToHero(heroIndex + 1)}
+            className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border bg-background/85 p-2 text-muted-foreground shadow-sm transition-colors hover:bg-background"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          {/* Slide indicators */}
+          <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-2">
+            {HERO_SLIDES.map((item, i) => (
+              <button
+                key={item.image}
+                type="button"
+                onClick={() => goToHero(i)}
+                aria-label={`Go to slide ${i + 1}`}
+                aria-current={i === heroIndex}
+                className={`h-2.5 rounded-full transition-all ${
+                  i === heroIndex ? "w-8 bg-teal-600" : "w-2.5 bg-muted-foreground/30"
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </section>
 

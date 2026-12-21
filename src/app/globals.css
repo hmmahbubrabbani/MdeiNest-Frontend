@@ -152,3 +152,32 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* ---------------------------------------------------------------------------
+   Hero banner: full-cover background photos that play one after another
+   (see src/app/page.tsx). The active slide slowly zooms (Ken Burns) while it
+   cross-fades with the next one.
+   --------------------------------------------------------------------------- */
+.hero-slide-img {
+  will-change: opacity, transform;
+}
+
+.hero-slide-img.is-active {
+  animation: hero-kenburns 8s ease-out forwards;
+}
+
+@keyframes hero-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+/* Honour the user's motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide-img.is-active {
+    animation: none;
+  }
+}
