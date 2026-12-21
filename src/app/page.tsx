@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Search, ShieldCheck, Star, Stethoscope } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Star, Stethoscope } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 const DEPARTMENTS = [
@@ -56,6 +56,9 @@ interface DoctorItem {
   city: string;
   fee: number;
   rating?: number;
+  reviewCount?: number;
+  experienceYears?: number;
+  isVerified?: boolean;
   avatarUrl?: string;
 }
 
@@ -217,28 +220,56 @@ export default function HomePage() {
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {doctors.map((doc) => (
-            <div key={doc._id} className="rounded-2xl border p-5 flex flex-col justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <img
-                  src={doc.avatarUrl || "https://i.ibb.co/placeholder-doctor.png"}
-                  alt={doc.name}
-                  className="h-14 w-14 rounded-xl object-cover bg-muted"
-                />
-                <div>
-                  <h3 className="font-semibold flex items-center gap-1">
-                    {doc.name} <ShieldCheck className="h-4 w-4 text-teal-600" />
-                  </h3>
-                  <p className="text-xs text-muted-foreground">{doc.department} • {doc.city}</p>
+            <div
+              key={doc._id}
+              className="group overflow-hidden rounded-2xl border bg-background transition-all hover:border-blue-600 hover:shadow-md"
+            >
+              <div className="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-3 p-4">
+                {/* Photo + availability dot */}
+                <div className="relative h-28">
+                  <img
+                    src={doc.avatarUrl || "https://i.ibb.co/placeholder-doctor.png"}
+                    alt={doc.name}
+                    className="h-28 w-24 rounded-xl object-cover bg-muted"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-background ${
+                      doc.isVerified ? "bg-green-500" : "bg-muted-foreground/40"
+                    }`}
+                  />
                 </div>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold">৳{doc.fee}</span>
-                <span className="flex items-center gap-1 text-amber-500">
-                  <Star className="h-4 w-4 fill-current" /> {(doc.rating ?? 4.9).toFixed(1)}
-                </span>
-                <Link href={`/doctors/${doc._id}`} className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white">
-                  Book Slot
-                </Link>
+
+                {/* Name, rating, specialty ribbon */}
+                <div className="min-w-0 space-y-1.5 pt-0.5">
+                  <h3 className="font-semibold leading-snug">{doc.name}</h3>
+                  <p className="flex items-center gap-1.5 text-sm">
+                    <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
+                    <span className="font-medium">{(doc.rating ?? 4.9).toFixed(1)}</span>
+                    <span className="text-muted-foreground">({doc.reviewCount ?? 0})</span>
+                  </p>
+                  <span className="inline-block bg-blue-600 py-1 pl-3 pr-4 text-xs font-medium text-white [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_50%,calc(100%_-_10px)_100%,0_100%)]">
+                    {doc.department}
+                  </span>
+                </div>
+
+                {/* Experience under the photo */}
+                <div className="text-center">
+                  <p className="text-sm font-bold leading-tight">{doc.experienceYears ?? 0}+Years</p>
+                  <p className="text-xs text-muted-foreground">Experience</p>
+                </div>
+
+                {/* Fee + detail link */}
+                <div className="flex items-center justify-between border-t pt-2.5">
+                  <span className="text-lg font-bold">৳{doc.fee}</span>
+                  <Link
+                    href={`/doctors/${doc._id}`}
+                    className="flex items-center gap-0.5 text-sm font-medium text-blue-600 hover:underline"
+                  >
+                    See Doctor
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </div>
               </div>
             </div>
           ))}
