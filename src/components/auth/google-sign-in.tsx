@@ -25,12 +25,23 @@ declare global {
   }
 }
 
-export function GoogleSignInButton() {
+interface GoogleSignInButtonProps {
+  // Role requested for NEW accounts (registration only). Existing accounts keep their stored role.
+  role?: "USER" | "OPERATOR";
+}
+
+export function GoogleSignInButton({ role }: GoogleSignInButtonProps) {
   const router = useRouter();
   const { setUser } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   // Guards against React StrictMode double-mounting rendering the button twice
   const initializedRef = useRef(false);
+  // The GIS button is initialized once, so read the latest role through a ref
+  const roleRef = useRef(role);
+
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
 
   useEffect(() => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -44,7 +55,10 @@ export function GoogleSignInButton() {
       try {
         const res = await apiFetch<{ success: boolean; user: AuthUser }>("/auth/google", {
           method: "POST",
-          body: JSON.stringify({ credential: response.credential }),
+          body: JSON.stringify({
+            credential: response.credential,
+            ...(roleRef.current ? { role: roleRef.current } : {}),
+          }),
         });
         setUser(res.user);
         toast.success(`Welcome, ${res.user.name}`);
@@ -70,7 +84,7 @@ export function GoogleSignInButton() {
       window.google.accounts.id.renderButton(containerRef.current, {
         theme: "outline",
         size: "large",
-        width: 360,
+        width: 400,
         text: "continue_with",
       });
     };
@@ -97,5 +111,8 @@ export function GoogleSignInButton() {
 
   if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return null;
 
-  return <div ref={containerRef} className="mt-3 flex justify-center" />;
+  // Google renders its own button in-page (a div[role="button"] styled by a stylesheet it
+  // injects into the document). It is restyled to match the auth form inputs by the
+  // `.gsi-signin` rules in globals.css.
+  return <div ref={containerRef} className="gsi-signin w-full" />;
 }

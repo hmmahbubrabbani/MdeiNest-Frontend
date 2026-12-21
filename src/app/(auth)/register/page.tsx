@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/context/auth-context";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in";
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/;
 
@@ -96,8 +97,19 @@ export default function RegisterPage() {
         </button>
       </form>
 
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">OR</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+
+      <GoogleSignInButton role={form.role} />
+
       <p className="mt-4 text-sm text-muted-foreground">
-        Already have an account? <Link href="/login" className="text-teal-600 underline">Sign in</Link>
+        Already have an account?{" "}
+        <Link href="/login" className="text-teal-600 underline">
+          Sign in
+        </Link>
       </p>
     </div>
   );
