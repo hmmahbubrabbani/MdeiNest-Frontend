@@ -79,6 +79,19 @@ export default function DoctorsPage() {
     router.push(`/doctors?${sp.toString()}`);
   };
 
+  // Pagination keeps the active search/filter params so page 2+ doesn't reset the list
+  const goToPage = (next: number) => {
+    const sp = new URLSearchParams();
+    if (q.trim()) sp.set("q", q.trim());
+    if (department) sp.set("department", department);
+    if (city.trim()) sp.set("city", city.trim());
+    if (minFee) sp.set("minFee", minFee);
+    if (maxFee) sp.set("maxFee", maxFee);
+    sp.set("sort", sort);
+    sp.set("page", String(next));
+    router.push(`/doctors?${sp.toString()}`);
+  };
+
   const toggleWishlist = async (doctorId: string) => {
     if (!user) {
       toast.error("Sign in as a patient to bookmark specialists");
@@ -166,7 +179,7 @@ export default function DoctorsPage() {
       <div className="flex items-center justify-center gap-3">
         <button
           disabled={page <= 1}
-          onClick={() => router.push(`/doctors?page=${page - 1}&sort=${sort}`)}
+          onClick={() => goToPage(page - 1)}
           className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40"
         >
           Previous
@@ -174,7 +187,7 @@ export default function DoctorsPage() {
         <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
         <button
           disabled={page >= totalPages}
-          onClick={() => router.push(`/doctors?page=${page + 1}&sort=${sort}`)}
+          onClick={() => goToPage(page + 1)}
           className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40"
         >
           Next
