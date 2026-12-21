@@ -75,7 +75,7 @@ export default function DoctorBookingPage() {
         {slots.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open slots currently available.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {slots.map((slot) => (
               <button
                 key={slot._id}
