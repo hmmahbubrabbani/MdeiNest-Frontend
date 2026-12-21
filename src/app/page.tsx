@@ -19,7 +19,7 @@ const DEPARTMENTS = [
 const STEPS = [
   { step: "01", title: "Find Doctor", desc: "Filter verified specialists by department, city, or fee." },
   { step: "02", title: "Pick Slot", desc: "Select an open online or in-person consultation window." },
-  { step: "03", title: "Instant Payment", desc: "Confirm securely via SSLCommerz or Stripe sandbox." },
+  { step: "03", title: "Instant Payment", desc: "Confirm securely via Stripe checkout." },
   { step: "04", title: "Get Consultation", desc: "Join your visit, receive notes, and access prescriptions." },
 ];
 

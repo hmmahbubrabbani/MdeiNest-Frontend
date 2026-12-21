@@ -2,8 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { ChevronDown, HeartPulse, LayoutDashboard, LogOut, CalendarCheck, UserCog, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ChevronDown,
+  HeartPulse,
+  LayoutDashboard,
+  LogOut,
+  CalendarCheck,
+  UserCog,
+  Menu,
+  X,
+  Sun,
+  Moon,
+} from "lucide-react";
 import { useAuth, type UserRole } from "@/context/auth-context";
 
 const NAV_LINKS = [
@@ -31,6 +42,24 @@ export function Navbar() {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = saved ? saved === "dark" : prefersDark;
+    document.documentElement.classList.toggle("dark", dark);
+    setIsDark(dark);
+    setMounted(true);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("theme", next ? "dark" : "light");
+  };
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -45,7 +74,9 @@ export function Navbar() {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white">
             <HeartPulse className="h-5 w-5" />
           </span>
-          <span>MediNest</span>
+          <span>
+            Medi<span className="text-teal-600">Nest</span>
+          </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
@@ -63,6 +94,19 @@ export function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border hover:bg-muted"
+          >
+            {mounted ? (
+              isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
           {loading ? (
             <div className="h-9 w-24 animate-pulse rounded-lg bg-muted" />
           ) : !user ? (
@@ -134,9 +178,23 @@ export function Navbar() {
           )}
         </div>
 
-        <button type="button" onClick={() => setMobileOpen((o) => !o)} className="md:hidden p-2">
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border hover:bg-muted"
+          >
+            {mounted ? (
+              isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+          <button type="button" onClick={() => setMobileOpen((o) => !o)} className="p-2">
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
@@ -154,13 +212,19 @@ export function Navbar() {
           <div className="pt-2 border-t flex gap-2">
             {!user ? (
               <>
-                <Link href="/login" className="flex-1 rounded-lg border py-2 text-center text-sm">Login</Link>
+                <Link href="/login" className="flex-1 rounded-lg border py-2 text-center text-sm">
+                  Login
+                </Link>
                 <Link href="/register" className="flex-1 rounded-lg bg-teal-600 py-2 text-center text-sm text-white">
                   Register
                 </Link>
               </>
             ) : (
-              <button type="button" onClick={handleLogout} className="w-full rounded-lg bg-red-600 py-2 text-sm text-white">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full rounded-lg bg-red-600 py-2 text-sm text-white"
+              >
                 Logout
               </button>
             )}

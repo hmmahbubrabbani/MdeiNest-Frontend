@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/context/auth-context";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,11 +39,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = () => {
-    const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1").replace(/\/api\/v1$/, "");
-    window.location.href = `${base}/api/v1/auth/google`;
-  };
-
   return (
     <div className="mx-auto max-w-md px-4 py-14">
       <h1 className="text-2xl font-bold">Sign in to MediNest</h1>
@@ -71,13 +67,9 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <button
-        type="button"
-        onClick={handleGoogleLogin}
-        className="mt-3 w-full rounded-lg border py-2.5 text-sm font-medium hover:bg-muted"
-      >
-        Continue with Google
-      </button>
+      <div className="mt-3">
+        <GoogleSignInButton />
+      </div>
 
       <p className="mt-4 text-sm text-muted-foreground">
         New here? <Link href="/register" className="text-teal-600 underline">Create an account</Link>
