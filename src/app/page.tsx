@@ -67,6 +67,7 @@ export default function HomePage() {
   const [slide, setSlide] = useState(0);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
+  const [testimonialPaused, setTestimonialPaused] = useState(false);
 
   useEffect(() => {
     apiFetch<{ doctors: DoctorItem[] }>("/doctors?limit=6&sort=rating")
@@ -80,6 +81,14 @@ export default function HomePage() {
     const timer = setTimeout(() => setHeroIndex((i) => (i + 1) % HERO_SLIDES.length), 6000);
     return () => clearTimeout(timer);
   }, [heroIndex, heroPaused]);
+
+  // Auto-rotate testimonials (pauses on hover; skipped for reduced-motion users)
+  useEffect(() => {
+    if (testimonialPaused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setSlide((s) => (s + 1) % TESTIMONIALS.length), 5000);
+    return () => clearInterval(timer);
+  }, [slide, testimonialPaused]);
 
   const goToHero = (index: number) => {
     setHeroIndex((index + HERO_SLIDES.length) % HERO_SLIDES.length);
@@ -277,7 +286,11 @@ export default function HomePage() {
           <div><p className="text-3xl font-bold text-teal-600">350+</p><p className="text-sm text-muted-foreground">Verified Specialists</p></div>
         </div>
 
-        <div className="rounded-2xl border p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div
+          className="rounded-2xl border p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          onMouseEnter={() => setTestimonialPaused(true)}
+          onMouseLeave={() => setTestimonialPaused(false)}
+        >
           <div>
             <p className="text-base italic">“{TESTIMONIALS[slide].quote}”</p>
             <p className="text-sm font-semibold mt-2">
@@ -292,6 +305,7 @@ export default function HomePage() {
                 onClick={() => setSlide(i)}
                 className={`h-2.5 rounded-full transition-all ${slide === i ? "w-8 bg-teal-600" : "w-2.5 bg-muted-foreground/30"}`}
                 aria-label={`Testimonial ${i + 1}`}
+                aria-current={slide === i}
               />
             ))}
           </div>
