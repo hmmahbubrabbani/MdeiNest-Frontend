@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AVATAR_PLACEHOLDER } from "@/lib/placeholder";
 import {
   ChevronDown,
   HeartPulse,
@@ -129,7 +130,7 @@ export function Navbar() {
                 className="flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-sm hover:bg-muted"
               >
                 <img
-                  src={user.avatarUrl || "https://i.ibb.co/placeholder-avatar.png"}
+                  src={user.avatarUrl || AVATAR_PLACEHOLDER}
                   alt={user.name}
                   className="h-7 w-7 rounded-full object-cover bg-teal-100"
                 />

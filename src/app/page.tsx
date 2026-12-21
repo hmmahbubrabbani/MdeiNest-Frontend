@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Search, Star, Stethoscope } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 
 const DEPARTMENTS = [
   "Cardiology",
@@ -228,7 +229,7 @@ export default function HomePage() {
                 {/* Photo + availability dot */}
                 <div className="relative h-28">
                   <img
-                    src={doc.avatarUrl || "https://i.ibb.co/placeholder-doctor.png"}
+                    src={doc.avatarUrl || DOCTOR_PLACEHOLDER}
                     alt={doc.name}
                     className="h-28 w-24 rounded-xl object-cover bg-muted"
                   />

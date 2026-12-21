@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth } from "@/context/auth-context";
 import type { Doctor } from "@/types/medinest";
 
@@ -194,7 +195,7 @@ export default function DoctorsPage() {
               <div key={doc._id} className="rounded-2xl border p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <img src={doc.avatarUrl || "https://i.ibb.co/placeholder-doctor.png"} alt={doc.name} className="h-14 w-14 rounded-xl object-cover bg-muted" />
+                    <img src={doc.avatarUrl || DOCTOR_PLACEHOLDER} alt={doc.name} className="h-14 w-14 rounded-xl object-cover bg-muted" />
                     <div>
                       <h2 className="font-semibold flex items-center gap-1">
                         {doc.name} {doc.isVerified && <ShieldCheck className="h-4 w-4 text-teal-600" />}

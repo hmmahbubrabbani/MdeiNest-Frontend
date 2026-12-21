@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { AVATAR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth, type AuthUser } from "@/context/auth-context";
 import { RoleGuard } from "@/components/auth/role-guard";
 
@@ -65,7 +66,7 @@ export default function ProfilePage() {
         <h1 className="text-2xl font-bold mb-6">Profile Settings</h1>
         <form onSubmit={handleSave} className="rounded-2xl border p-6 space-y-4">
           <div className="flex items-center gap-4">
-            <img src={avatarUrl || "https://i.ibb.co/placeholder-avatar.png"} alt={name} className="h-16 w-16 rounded-full object-cover bg-muted" />
+            <img src={avatarUrl || AVATAR_PLACEHOLDER} alt={name} className="h-16 w-16 rounded-full object-cover bg-muted" />
             <label className="cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted">
               {uploading ? "Uploading..." : "Upload Avatar (ImgBB)"}
               <input type="file" accept="image/*" onChange={handleImgBB} className="hidden" />

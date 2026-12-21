@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth } from "@/context/auth-context";
 import { formatMinutes, type Doctor, type DoctorSlot } from "@/types/medinest";
 
@@ -60,7 +61,7 @@ export default function DoctorBookingPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 space-y-8">
       <div className="rounded-2xl border p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
-        <img src={doctor.avatarUrl || "https://i.ibb.co/placeholder-doctor.png"} alt={doctor.name} className="h-20 w-20 rounded-2xl object-cover bg-muted" />
+        <img src={doctor.avatarUrl || DOCTOR_PLACEHOLDER} alt={doctor.name} className="h-20 w-20 rounded-2xl object-cover bg-muted" />
         <div className="space-y-1">
           <h1 className="text-2xl font-bold">{doctor.name}</h1>
           <p className="text-sm text-muted-foreground">{doctor.specialization} • {doctor.department}</p>
