@@ -223,7 +223,7 @@ export default function HomePage() {
           {doctors.map((doc) => (
             <div
               key={doc._id}
-              className="group overflow-hidden rounded-2xl border bg-background transition-all hover:border-blue-600 hover:shadow-md"
+              className="group overflow-hidden rounded-2xl border bg-background transition-all hover:border-teal-600 hover:shadow-md"
             >
               <div className="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-3 p-4">
                 {/* Photo + availability dot */}
@@ -249,7 +249,7 @@ export default function HomePage() {
                     <span className="font-medium">{(doc.rating ?? 4.9).toFixed(1)}</span>
                     <span className="text-muted-foreground">({doc.reviewCount ?? 0})</span>
                   </p>
-                  <span className="inline-block bg-blue-600 py-1 pl-3 pr-4 text-xs font-medium text-white [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_50%,calc(100%_-_10px)_100%,0_100%)]">
+                  <span className="inline-block bg-teal-600 py-1 pl-3 pr-4 text-xs font-medium text-white [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_50%,calc(100%_-_10px)_100%,0_100%)]">
                     {doc.department}
                   </span>
                 </div>
@@ -265,7 +265,7 @@ export default function HomePage() {
                   <span className="text-lg font-bold">৳{doc.fee}</span>
                   <Link
                     href={`/doctors/${doc._id}`}
-                    className="flex items-center gap-0.5 text-sm font-medium text-blue-600 hover:underline"
+                    className="flex items-center gap-0.5 text-sm font-medium text-teal-600 hover:underline"
                   >
                     See Doctor
                     <ChevronRight className="h-4 w-4" />
