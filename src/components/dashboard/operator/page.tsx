@@ -9,10 +9,26 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { downloadConsultationNotes } from "@/lib/invoice";
 import { formatMinutes, type Appointment, type DoctorApplication, type DoctorSlot } from "@/types/medinest";
 
+interface MonthlyVolume {
+  month: string;
+  appointments: number;
+  revenue: number;
+}
+
+interface DoctorRating {
+  doctorId: string;
+  doctorName: string;
+  department: string;
+  avgRating: number;
+  ratings: number;
+}
+
 interface OperatorAnalytics {
   totalRevenue: number;
   totalAppointments: number;
   avgRating: number;
+  monthlyVolume: MonthlyVolume[];
+  doctorRatings: DoctorRating[];
 }
 
 const DEPARTMENTS = [
@@ -25,7 +41,13 @@ const DEPARTMENTS = [
 ];
 
 export default function OperatorDashboardPage() {
-  const [stats, setStats] = useState<OperatorAnalytics>({ totalRevenue: 0, totalAppointments: 0, avgRating: 0 });
+  const [stats, setStats] = useState<OperatorAnalytics>({
+    totalRevenue: 0,
+    totalAppointments: 0,
+    avgRating: 0,
+    monthlyVolume: [],
+    doctorRatings: [],
+  });
   const [slots, setSlots] = useState<DoctorSlot[]>([]);
   const [queue, setQueue] = useState<Appointment[]>([]);
   const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
@@ -258,6 +280,57 @@ export default function OperatorDashboardPage() {
           <div className="rounded-2xl border p-5"><p className="text-xs text-muted-foreground">Total Revenue</p><p className="text-2xl font-bold text-teal-600">৳{stats.totalRevenue}</p></div>
           <div className="rounded-2xl border p-5"><p className="text-xs text-muted-foreground">Total Appointments</p><p className="text-2xl font-bold">{stats.totalAppointments}</p></div>
           <div className="rounded-2xl border p-5"><p className="text-xs text-muted-foreground">Patient Feedback Score</p><p className="text-2xl font-bold">{stats.avgRating.toFixed(1)} / 5.0</p></div>
+        </section>
+
+        {/* Average Patient Rating per Doctor */}
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Average Patient Rating per Doctor</h2>
+          {stats.doctorRatings.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No patient ratings yet.</p>
+          ) : (
+            <div className="divide-y rounded-2xl border">
+              {stats.doctorRatings.map((doc) => (
+                <div key={doc.doctorId} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium">{doc.doctorName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {doc.department} • {doc.ratings} rating{doc.ratings === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <p className="text-sm font-semibold">{doc.avgRating.toFixed(1)} / 5.0</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Monthly Appointment Volume */}
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Monthly Appointment Volume</h2>
+          {stats.monthlyVolume.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No appointments yet.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="px-4 py-2.5 font-medium">Month</th>
+                    <th className="px-4 py-2.5 font-medium">Appointments</th>
+                    <th className="px-4 py-2.5 font-medium">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.monthlyVolume.map((m) => (
+                    <tr key={m.month} className="border-b last:border-0">
+                      <td className="px-4 py-2.5">{m.month}</td>
+                      <td className="px-4 py-2.5">{m.appointments}</td>
+                      <td className="px-4 py-2.5">৳{m.revenue}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* Manage Schedule & Slots */}
