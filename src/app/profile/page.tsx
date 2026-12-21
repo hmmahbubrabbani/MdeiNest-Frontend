@@ -48,7 +48,7 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch<{ user: AuthUser }>("/users/me", {
+      await apiFetch<{ user: AuthUser }>("/auth/me", {
         method: "PATCH",
         body: JSON.stringify({ name, phone, bio, avatarUrl }),
       });
