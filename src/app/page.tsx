@@ -48,17 +48,17 @@ const TESTIMONIALS = [
 // Hero banner: full-cover background photos that play one after another
 const HERO_SLIDES = [
   {
-    image: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=1600&q=75",
+    image: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=1920&q=80",
     title: "Verified specialists, guaranteed slots, smarter triage.",
     subtitle: "Connect with licensed clinics and medical specialists for online or in-person consultations.",
   },
   {
-    image: "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=1600&q=75",
+    image: "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=1920&q=80",
     title: "Consult a trusted specialist without the waiting room.",
     subtitle: "Search by specialty or city and book an online or in-person visit in minutes.",
   },
   {
-    image: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=1600&q=75",
+    image: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?w=1920&q=80",
     title: "Wards, slots and clinics — all in one place.",
     subtitle: "Live availability across departments so you always get a guaranteed slot.",
   },
@@ -146,8 +146,10 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Scrim so the copy stays readable over the photos */}
-          <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
+          {/* Scrim: a light tint everywhere + a soft glow behind the centered copy, so the
+              photo stays clearly visible at the edges while the text keeps its contrast */}
+          <div className="absolute inset-0 bg-background/20" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_90%_at_center,color-mix(in_oklab,var(--background)_75%,transparent),transparent)]" />
 
           {/* Copy + specialist search */}
           <div className="relative z-10 mx-auto flex min-h-[420px] max-w-3xl flex-col items-center justify-center gap-7 px-6 py-14 text-center">
