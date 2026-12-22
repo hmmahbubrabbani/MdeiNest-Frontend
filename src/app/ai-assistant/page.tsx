@@ -6,6 +6,7 @@ import { Bot, Send } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Doctor } from "@/types/medinest";
+import { AuthGuard } from "@/components/auth/auth-guard";
 
 interface TriageMessage {
   role: "user" | "assistant";
@@ -15,6 +16,14 @@ interface TriageMessage {
 }
 
 export default function AiAssistantPage() {
+  return (
+    <AuthGuard>
+      <AiAssistantContent />
+    </AuthGuard>
+  );
+}
+
+function AiAssistantContent() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<TriageMessage[]>([

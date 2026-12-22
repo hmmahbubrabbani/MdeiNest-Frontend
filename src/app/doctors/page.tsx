@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, ShieldCheck, Star } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { AuthGuard } from "@/components/auth/auth-guard";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth } from "@/context/auth-context";
 import type { Doctor } from "@/types/medinest";
@@ -40,9 +41,11 @@ function feeRangeLabel(min: string, max: string): string {
 // so the real page streams in behind a Suspense boundary that matches its layout.
 export default function DoctorsPage() {
   return (
-    <Suspense fallback={<DoctorsPageFallback />}>
-      <DoctorsCatalog />
-    </Suspense>
+    <AuthGuard>
+      <Suspense fallback={<DoctorsPageFallback />}>
+        <DoctorsCatalog />
+      </Suspense>
+    </AuthGuard>
   );
 }
 

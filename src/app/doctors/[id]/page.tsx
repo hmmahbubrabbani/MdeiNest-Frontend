@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Calendar, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { AuthGuard } from "@/components/auth/auth-guard";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { StarRating } from "@/components/dashboard/star-rating";
 import { useAuth } from "@/context/auth-context";
@@ -14,9 +15,11 @@ import { formatMinutes, type Appointment, type Doctor, type DoctorSlot } from "@
 // useParams isn't available while prerendering; the booking UI streams in behind Suspense
 export default function DoctorBookingPage() {
   return (
-    <Suspense fallback={<DoctorBookingFallback />}>
-      <DoctorBookingContent />
-    </Suspense>
+    <AuthGuard>
+      <Suspense fallback={<DoctorBookingFallback />}>
+        <DoctorBookingContent />
+      </Suspense>
+    </AuthGuard>
   );
 }
 

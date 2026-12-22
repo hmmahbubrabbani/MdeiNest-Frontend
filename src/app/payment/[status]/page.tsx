@@ -5,14 +5,17 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { AuthGuard } from "@/components/auth/auth-guard";
 
 // useParams/useSearchParams aren't available while prerendering, so the status
 // result streams in behind Suspense; this is both its fallback and its pending state.
 export default function PaymentStatusPage() {
   return (
-    <Suspense fallback={<VerifyingPayment />}>
-      <PaymentStatusContent />
-    </Suspense>
+    <AuthGuard>
+      <Suspense fallback={<VerifyingPayment />}>
+        <PaymentStatusContent />
+      </Suspense>
+    </AuthGuard>
   );
 }
 

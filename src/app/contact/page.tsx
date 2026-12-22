@@ -3,8 +3,17 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
+import { AuthGuard } from "@/components/auth/auth-guard";
 
 export default function ContactPage() {
+  return (
+    <AuthGuard>
+      <ContactContent />
+    </AuthGuard>
+  );
+}
+
+function ContactContent() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
 

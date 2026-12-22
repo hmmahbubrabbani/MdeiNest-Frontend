@@ -14,7 +14,17 @@ const PARTNER_CENTERS = [
   { name: "Chittagong Medical Center", city: "Chattogram", specialty: "Pediatrics & Dermatology" },
 ];
 
+import { AuthGuard } from "@/components/auth/auth-guard";
+
 export default function AboutPage() {
+  return (
+    <AuthGuard>
+      <AboutContent />
+    </AuthGuard>
+  );
+}
+
+function AboutContent() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 space-y-10">
       <div className="space-y-3">
