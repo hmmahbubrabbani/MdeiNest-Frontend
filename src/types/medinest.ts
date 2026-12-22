@@ -11,6 +11,9 @@ export interface Doctor {
   fee: number;
   rating: number;
   reviewCount: number;
+  // Real patient-feedback aggregates (fall back to rating/reviewCount when 0)
+  avgRating?: number;
+  ratingCount?: number;
   avatarUrl?: string;
   isVerified: boolean;
   isSuspended: boolean;
@@ -47,7 +50,9 @@ export interface Appointment {
   prescription?: string;
   consultationNotes?: string;
   attended?: boolean;
-  rating?: number;
+  rating?: number | null;
+  review?: string;
+  ratedAt?: string | null;
   createdAt: string;
 }
 

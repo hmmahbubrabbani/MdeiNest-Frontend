@@ -9,7 +9,7 @@ export function StarRating({
   disabled,
   onPick,
 }: {
-  value?: number;
+  value?: number | null;
   disabled?: boolean;
   onPick: (stars: number) => void;
 }) {

@@ -229,6 +229,10 @@ function DoctorsCatalog() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {doctors.map((doc) => {
             const isSaved = wishlistIds.includes(doc._id);
+            // Real patient feedback when present, seeded catalog values otherwise
+            const hasRealRatings = (doc.ratingCount ?? 0) > 0;
+            const displayRating = (hasRealRatings ? (doc.avgRating ?? 0) : doc.rating).toFixed(1);
+            const displayCount = hasRealRatings ? (doc.ratingCount ?? 0) : doc.reviewCount;
             return (
               <div key={doc._id} className="rounded-2xl border p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
@@ -250,7 +254,7 @@ function DoctorsCatalog() {
                 <div className="flex items-center justify-between pt-2 border-t text-sm">
                   <span className="font-semibold">৳{doc.fee}</span>
                   <span className="flex items-center gap-1 text-amber-500">
-                    <Star className="h-4 w-4 fill-current" /> {doc.rating.toFixed(1)} ({doc.reviewCount})
+                    <Star className="h-4 w-4 fill-current" /> {displayRating} ({displayCount})
                   </span>
                   <Link href={`/doctors/${doc._id}`} className="rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-teal-700">
                     View Slots

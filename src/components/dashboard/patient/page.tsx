@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { StarRating } from "@/components/dashboard/star-rating";
+import { RateDoctorForm, ReadOnlyStars } from "@/components/appointments/rate-doctor-form";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { downloadConsultationNotes, downloadPaymentReceipt } from "@/lib/invoice";
 import { formatMinutes, type Appointment, type Doctor, type PaymentTransaction } from "@/types/medinest";
@@ -78,22 +78,6 @@ export default function PatientDashboardPage() {
     [appointments]
   );
 
-  const handleRate = async (appointmentId: string, rating: number) => {
-    setBusyId(appointmentId);
-    try {
-      await apiFetch(`/appointments/${appointmentId}/rating`, {
-        method: "PATCH",
-        body: JSON.stringify({ rating }),
-      });
-      toast.success(`Thanks — you rated this visit ${rating} star${rating > 1 ? "s" : ""}.`);
-      await loadData();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save your rating");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   // Receipt lookup for a transaction row (payments reference their appointment)
   const receiptFor = (tx: PaymentTransaction) =>
     appointments.find((appt) => appt._id === tx.appointmentId);
@@ -142,13 +126,9 @@ export default function PatientDashboardPage() {
                     {appt.department || "General"} • {appt.date} ({formatMinutes(appt.startMinutes)} – {formatMinutes(appt.endMinutes)})
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-muted-foreground">Your score</span>
-                  <StarRating
-                    value={appt.rating}
-                    disabled={busyId === appt._id}
-                    onPick={(stars) => handleRate(appt._id, stars)}
-                  />
+                  <RateDoctorForm appointmentId={appt._id} onSaved={loadData} compact />
                 </div>
               </div>
             ))}
@@ -178,23 +158,25 @@ export default function PatientDashboardPage() {
                     {appt.prescription && (
                       <p className="text-xs text-teal-700 dark:text-teal-300">Prescription: {appt.prescription}</p>
                     )}
-                    {appt.status === "COMPLETED" && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {appt.rating ? "Your rating" : "Rate this visit"}
-                        </span>
-                        <StarRating
-                          value={appt.rating}
-                          disabled={busyId === appt._id}
-                          onPick={(stars) => handleRate(appt._id, stars)}
-                        />
-                        {appt.rating ? (
-                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                            {appt.rating}.0 / 5.0
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
+                    {appt.status === "COMPLETED" &&
+                      (appt.rating ? (
+                        <div className="space-y-1 pt-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-medium text-muted-foreground">Your rating</span>
+                            <ReadOnlyStars value={appt.rating} />
+                            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                              {appt.rating}.0 / 5.0
+                            </span>
+                          </div>
+                          {appt.review ? (
+                            <p className="text-xs text-muted-foreground">&ldquo;{appt.review}&rdquo;</p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className="pt-1">
+                          <RateDoctorForm appointmentId={appt._id} onSaved={loadData} />
+                        </div>
+                      ))}
                   </div>
 
                   <div className="flex flex-wrap gap-2">
