@@ -9,7 +9,7 @@ MediNest lets patients discover verified specialists, view their real-time free 
 | | URL |
 |---|---|
 | **Frontend (Vercel)** | <!-- TODO: fill in after deploying --> `https://YOUR-VERCEL-APP.vercel.app` |
-| **Backend (Render)** | <!-- TODO: fill in after deploying --> `https://YOUR-RENDER-SERVICE.onrender.com` |
+| **Backend (Vercel)** | <!-- TODO: fill in after deploying --> `https://YOUR-VERCEL-APP.vercel.app` |
 
 > ⚠️ **TODO:** replace the two placeholders above with the real URLs once deployment finishes, and set the backend's `CLIENT_URL` environment variable to the **exact** frontend origin (no trailing slash) so CORS and cookie auth work.
 
