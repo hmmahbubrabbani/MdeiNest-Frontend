@@ -38,13 +38,15 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-14">
       <h1 className="text-2xl font-bold">Sign in to MediNest</h1>
-      <form onSubmit={handleLogin} className="mt-6 space-y-4">
+      {/* autoComplete="off" keeps the browser from pre-filling a previously saved login */}
+      <form onSubmit={handleLogin} className="mt-6 space-y-4" autoComplete="off">
         <input
           required
           type="email"
           placeholder="Email Address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          autoComplete="off"
           className="w-full rounded-lg border px-3.5 py-2.5 text-sm"
         />
         <input
@@ -53,6 +55,7 @@ export default function LoginPage() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
           className="w-full rounded-lg border px-3.5 py-2.5 text-sm"
         />
         <button
