@@ -10,8 +10,8 @@ import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth } from "@/context/auth-context";
 import type { Doctor } from "@/types/medinest";
 
-const DEPARTMENTS = [
-  "",
+// Fallback list shown until the live categories arrive (and if that request fails)
+const FALLBACK_DEPARTMENTS = [
   "Cardiology",
   "Neurology",
   "Pediatrics",
@@ -71,6 +71,7 @@ function DoctorsCatalog() {
   const [loading, setLoading] = useState(true);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>([]);
+  const [departments, setDepartments] = useState<string[]>(FALLBACK_DEPARTMENTS);
 
   const [q, setQ] = useState(params.get("q") ?? "");
   const [department, setDepartment] = useState(params.get("department") ?? "");
@@ -116,6 +117,15 @@ function DoctorsCatalog() {
     apiFetch<{ cities: string[] }>("/doctors/cities")
       .then((res) => setCities(res.cities ?? []))
       .catch(() => setCities([]));
+  }, []);
+
+  // Platform categories are managed by admins — keep the dropdown in sync
+  useEffect(() => {
+    apiFetch<{ departments: string[] }>("/departments")
+      .then((res) => {
+        if (Array.isArray(res.departments) && res.departments.length > 0) setDepartments(res.departments);
+      })
+      .catch(() => {}); // keep FALLBACK_DEPARTMENTS
   }, []);
 
   const applyFilters = (e: React.FormEvent) => {
@@ -175,7 +185,7 @@ function DoctorsCatalog() {
       <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-6">
         <input placeholder="Search name / specialty" value={q} onChange={(e) => setQ(e.target.value)} className="rounded-lg border px-3 py-2 text-sm lg:col-span-2" />
         <select value={department} onChange={(e) => setDepartment(e.target.value)} className="rounded-lg border px-3 py-2 text-sm bg-background">
-          {DEPARTMENTS.map((d) => <option key={d || "all"} value={d}>{d || "All Departments"}</option>)}
+          {["", ...departments].map((d) => <option key={d || "all"} value={d}>{d || "All Departments"}</option>)}
         </select>
         <select value={city} onChange={(e) => setCity(e.target.value)} className="rounded-lg border px-3 py-2 text-sm bg-background" aria-label="City">
           <option value="">All Cities</option>

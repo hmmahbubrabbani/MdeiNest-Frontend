@@ -31,7 +31,8 @@ interface OperatorAnalytics {
   doctorRatings: DoctorRating[];
 }
 
-const DEPARTMENTS = [
+// Fallback list shown until the live categories arrive (and if that request fails)
+const FALLBACK_DEPARTMENTS = [
   "Cardiology",
   "Neurology",
   "Pediatrics",
@@ -95,6 +96,7 @@ export default function OperatorDashboardPage() {
   const [drafts, setDrafts] = useState<Record<string, { prescription: string; notes: string; attended: boolean }>>({});
   // Appointment id whose patient history panel is expanded
   const [historyFor, setHistoryFor] = useState<string | null>(null);
+  const [departments, setDepartments] = useState<string[]>(FALLBACK_DEPARTMENTS);
 
   const loadAll = useCallback(async () => {
     const [statsRes, slotsRes, queueRes, profileRes] = await Promise.all([
@@ -128,6 +130,15 @@ export default function OperatorDashboardPage() {
       toast.error(err instanceof Error ? err.message : "Failed to load operator dashboard")
     );
   }, [loadAll]);
+
+  // Platform categories are managed by admins — keep the profile form in sync
+  useEffect(() => {
+    apiFetch<{ departments: string[] }>("/departments")
+      .then((res) => {
+        if (Array.isArray(res.departments) && res.departments.length > 0) setDepartments(res.departments);
+      })
+      .catch(() => {}); // keep FALLBACK_DEPARTMENTS
+  }, []);
 
   const handleSaveSlot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,7 +248,7 @@ export default function OperatorDashboardPage() {
                 onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
                 className="rounded-lg border bg-background px-3 py-2 text-sm"
               >
-                {DEPARTMENTS.map((d) => (
+                {departments.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>

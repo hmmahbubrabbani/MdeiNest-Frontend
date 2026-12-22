@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -21,8 +21,9 @@ import {
 import { apiFetch } from "@/lib/api";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 
-// Must stay in sync with VALID_DEPARTMENTS on the server — every card deep-links
-// to /doctors?department=<name>, so a name outside that list would show no results.
+// Known categories with their icon + subtitle. The live list from the server decides
+// which cards render; a name an admin added falls back to a generic card. Every card
+// deep-links to /doctors?department=<name>.
 const DEPARTMENTS: { name: string; subtitle: string; icon: LucideIcon }[] = [
   { name: "Cardiology", subtitle: "Heart & Vascular Care", icon: Heart },
   { name: "Neurology", subtitle: "Brain, Spine & Nerves", icon: Brain },
@@ -86,11 +87,22 @@ export default function HomePage() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [testimonialPaused, setTestimonialPaused] = useState(false);
+  // null until the live category list arrives — then it drives the department cards
+  const [activeDepartments, setActiveDepartments] = useState<string[] | null>(null);
 
   useEffect(() => {
     apiFetch<{ doctors: DoctorItem[] }>("/doctors?limit=6&sort=rating")
       .then((res) => setDoctors(res.doctors ?? []))
       .catch(() => setDoctors([]));
+  }, []);
+
+  // Platform categories are managed by admins — keep the homepage cards in sync
+  useEffect(() => {
+    apiFetch<{ departments: string[] }>("/departments")
+      .then((res) => {
+        if (Array.isArray(res.departments) && res.departments.length > 0) setActiveDepartments(res.departments);
+      })
+      .catch(() => {}); // keep the default catalog
   }, []);
 
   // Auto-advance the hero banner one image after another (pauses on hover)
@@ -111,6 +123,20 @@ export default function HomePage() {
   const goToHero = (index: number) => {
     setHeroIndex((index + HERO_SLIDES.length) % HERO_SLIDES.length);
   };
+
+  // Which department cards to show: server order when available, default catalog
+  // otherwise; admin-added names get a generic icon/subtitle.
+  const shownDepartments = useMemo(() => {
+    const names = activeDepartments ?? DEPARTMENTS.map((d) => d.name);
+    return names.map(
+      (name) =>
+        DEPARTMENTS.find((d) => d.name === name) ?? {
+          name,
+          subtitle: "Specialist Consultation",
+          icon: Stethoscope,
+        }
+    );
+  }, [activeDepartments]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,13 +322,13 @@ export default function HomePage() {
       {/* Departments */}
       <section id="departments" className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Find Your Doctor From {DEPARTMENTS.length}+ Clinical Areas</h2>
+          <h2 className="text-2xl font-bold">Find Your Doctor From {shownDepartments.length}+ Clinical Areas</h2>
           <Link href="/doctors" className="text-sm font-medium text-teal-600 hover:underline">
             View All →
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-          {DEPARTMENTS.map((dept) => (
+          {shownDepartments.map((dept) => (
             <Link
               key={dept.name}
               href={`/doctors?department=${encodeURIComponent(dept.name)}`}

@@ -95,6 +95,12 @@ export interface TopSpecialtyStat {
   revenue: number;
 }
 
+export interface DepartmentRecord {
+  _id: string;
+  name: string;
+  doctorCount: number;
+}
+
 export interface SupportTicket {
   _id: string;
   name: string;

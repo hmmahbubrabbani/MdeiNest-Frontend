@@ -82,6 +82,8 @@ All keys are exposed to the browser only because they are prefixed `NEXT_PUBLIC_
 **Administrators**
 - Doctor verification queue (approve / reject with a locked decided state)
 - User management and platform transaction audit
+- **All-bookings oversight** — every appointment on the platform with status and payment state
+- **Department management** — add or remove platform categories (blocked while doctors still belong to one); the live list drives search filters, homepage cards, signup forms, and AI triage
 - Global analytics across all doctors, departments and payments
 
 **Platform**

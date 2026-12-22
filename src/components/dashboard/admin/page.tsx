@@ -1,12 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import type { AdminUserRecord, DoctorApplication, PaymentTransaction, SupportTicket, TopSpecialtyStat } from "@/types/medinest";
+import {
+  formatMinutes,
+  type Appointment,
+  type AdminUserRecord,
+  type DepartmentRecord,
+  type DoctorApplication,
+  type PaymentTransaction,
+  type SupportTicket,
+  type TopSpecialtyStat,
+} from "@/types/medinest";
 
 interface AdminOverview {
   totalRevenue: number;
@@ -25,22 +34,30 @@ export default function AdminDashboardPage() {
   const [doctors, setDoctors] = useState<DoctorApplication[]>([]);
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [departments, setDepartments] = useState<DepartmentRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   // Doctor row whose review request is in flight — blocks double-clicks
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [newDepartment, setNewDepartment] = useState("");
+  const [deptBusy, setDeptBusy] = useState(false);
 
   const loadAdmin = useCallback(async () => {
-    const [ovRes, docRes, usrRes, txRes, ticketRes] = await Promise.all([
+    const [ovRes, docRes, usrRes, txRes, apptRes, deptRes, ticketRes] = await Promise.all([
       apiFetch<AdminOverview>("/analytics/admin"),
       apiFetch<{ doctors: DoctorApplication[] }>("/admin/doctors"),
       apiFetch<{ users: AdminUserRecord[] }>("/admin/users"),
       apiFetch<{ transactions: PaymentTransaction[] }>("/admin/transactions"),
+      apiFetch<{ appointments: Appointment[] }>("/admin/appointments"),
+      apiFetch<{ departments: DepartmentRecord[] }>("/admin/departments"),
       apiFetch<{ tickets: SupportTicket[] }>("/support/tickets"),
     ]);
     setOverview(ovRes);
     setDoctors(docRes.doctors ?? []);
     setUsers(usrRes.users ?? []);
     setTransactions(txRes.transactions ?? []);
+    setAppointments(apptRes.appointments ?? []);
+    setDepartments(deptRes.departments ?? []);
     setTickets(ticketRes.tickets ?? []);
   }, []);
 
@@ -84,6 +101,45 @@ export default function AdminDashboardPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Ticket update failed");
     }
+  };
+
+  const addDepartment = async () => {
+    const name = newDepartment.trim();
+    if (!name || deptBusy) return;
+    setDeptBusy(true);
+    try {
+      await apiFetch("/admin/departments", { method: "POST", body: JSON.stringify({ name }) });
+      toast.success(`"${name}" added to platform departments.`);
+      setNewDepartment("");
+      await loadAdmin();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add department");
+    } finally {
+      setDeptBusy(false);
+    }
+  };
+
+  const removeDepartment = async (id: string, name: string) => {
+    try {
+      await apiFetch(`/admin/departments/${id}`, { method: "DELETE" });
+      toast.success(`"${name}" removed.`);
+      await loadAdmin();
+    } catch (err) {
+      // Server rejects removal while doctors still belong to the category
+      toast.error(err instanceof Error ? err.message : "Could not remove department");
+    }
+  };
+
+  // No browser confirm() — a Sonner action toast plays its role instead
+  const askRemoveDepartment = (id: string, name: string) => {
+    toast.warning(`Remove "${name}"? It will disappear from all filters and forms.`, {
+      action: {
+        label: "Remove",
+        onClick: () => {
+          void removeDepartment(id, name);
+        },
+      },
+    });
   };
 
   return (
@@ -228,6 +284,47 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
+        {/* All Bookings — platform-wide oversight */}
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">All Bookings</h2>
+          {appointments.length === 0 ? (
+            <p className="rounded-2xl border p-5 text-sm text-muted-foreground">No bookings yet.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
+                  <tr>
+                    <th className="p-3">Date</th>
+                    <th className="p-3">Time</th>
+                    <th className="p-3">Patient</th>
+                    <th className="p-3">Specialist</th>
+                    <th className="p-3">Department</th>
+                    <th className="p-3">Mode</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Payment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {appointments.map((a) => (
+                    <tr key={a._id} className="border-b last:border-b-0">
+                      <td className="p-3 whitespace-nowrap">{a.date}</td>
+                      <td className="p-3 whitespace-nowrap text-muted-foreground">
+                        {formatMinutes(a.startMinutes)}–{formatMinutes(a.endMinutes)}
+                      </td>
+                      <td className="p-3">{a.patientName || "Patient"}</td>
+                      <td className="p-3">{a.doctorName || "Specialist"}</td>
+                      <td className="p-3">{a.department || "—"}</td>
+                      <td className="p-3 text-muted-foreground">{a.mode === "ONLINE" ? "Online" : "In-person"}</td>
+                      <td className="p-3"><StatusBadge value={a.status} /></td>
+                      <td className="p-3"><StatusBadge value={a.paymentStatus} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
         {/* Transaction Audit */}
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Transaction Audit (Stripe)</h2>
@@ -257,6 +354,60 @@ export default function AdminDashboardPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        {/* Platform Categories — add/remove departments everywhere in the app */}
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Platform Departments</h2>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={newDepartment}
+              onChange={(e) => setNewDepartment(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void addDepartment();
+                }
+              }}
+              maxLength={60}
+              placeholder="New department name (e.g. Cardiology)"
+              aria-label="New department name"
+              className="rounded-lg border px-3 py-2 text-sm bg-background"
+            />
+            <button
+              type="button"
+              disabled={deptBusy || !newDepartment.trim()}
+              onClick={() => void addDepartment()}
+              className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Plus className="h-4 w-4" />
+              Add
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {departments.map((d) => (
+              <div
+                key={d._id}
+                className="flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm"
+              >
+                <span className="font-medium">{d.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {d.doctorCount} doctor{d.doctorCount === 1 ? "" : "s"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => askRemoveDepartment(d._id, d.name)}
+                  aria-label={`Remove ${d.name}`}
+                  className="rounded p-0.5 text-rose-600 transition hover:bg-rose-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Departments appear in search filters, the homepage cards, and the specialist signup form. Removal is blocked while doctors still belong to the category.
+          </p>
         </section>
 
         {/* Support Tickets */}
