@@ -31,6 +31,7 @@ export interface Appointment {
   _id: string;
   patientId: string;
   operatorId: string;
+  doctorId?: string;
   doctorName?: string;
   patientName?: string;
   department?: string;
@@ -45,6 +46,8 @@ export interface Appointment {
   symptoms?: string;
   prescription?: string;
   consultationNotes?: string;
+  attended?: boolean;
+  rating?: number;
   createdAt: string;
 }
 

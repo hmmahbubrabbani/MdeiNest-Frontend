@@ -1,27 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, FileText, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, Download, FileText, Star, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { StarRating } from "@/components/dashboard/star-rating";
+import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { downloadConsultationNotes, downloadPaymentReceipt } from "@/lib/invoice";
-import { formatMinutes, type Appointment, type PaymentTransaction } from "@/types/medinest";
+import { formatMinutes, type Appointment, type Doctor, type PaymentTransaction } from "@/types/medinest";
 
 export default function PatientDashboardPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
+  const [saved, setSaved] = useState<Doctor[]>([]);
   const [tab, setTab] = useState<"ALL" | "UPCOMING" | "COMPLETED">("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const [apptRes, payRes] = await Promise.all([
+    const [apptRes, payRes, wishRes] = await Promise.all([
       apiFetch<{ appointments: Appointment[] }>("/appointments/mine"),
       apiFetch<{ payments: PaymentTransaction[] }>("/payments/mine"),
+      // Wishlist failures shouldn't take the whole dashboard down
+      apiFetch<{ doctors: Doctor[] }>("/doctors/wishlist").catch(() => ({ doctors: [] as Doctor[] })),
     ]);
     setAppointments(apptRes.appointments ?? []);
     setPayments(payRes.payments ?? []);
+    setSaved(wishRes.doctors ?? []);
   }, []);
 
   useEffect(() => {
@@ -44,7 +51,7 @@ export default function PatientDashboardPage() {
     setBusyId(appointmentId);
     try {
       await apiFetch(`/appointments/${appointmentId}/cancel`, { method: "PATCH" });
-      toast.success("Pending appointment cancelled.");
+      toast.success("Appointment cancelled.");
       await loadData();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not cancel appointment");
@@ -53,13 +60,51 @@ export default function PatientDashboardPage() {
     }
   };
 
+  const handleRemoveSaved = async (doctorId: string) => {
+    try {
+      const res = await apiFetch<{ saved: boolean }>(`/doctors/${doctorId}/wishlist`, { method: "POST" });
+      if (!res.saved) {
+        setSaved((prev) => prev.filter((doc) => doc._id !== doctorId));
+      }
+      toast.success("Removed from Saved Specialists");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update saved specialists");
+    }
+  };
+
+  // Completed visits the patient hasn't scored yet — surfaced as a prompt
+  const unratedVisits = useMemo(
+    () => appointments.filter((a) => a.status === "COMPLETED" && !a.rating),
+    [appointments]
+  );
+
+  const handleRate = async (appointmentId: string, rating: number) => {
+    setBusyId(appointmentId);
+    try {
+      await apiFetch(`/appointments/${appointmentId}/rating`, {
+        method: "PATCH",
+        body: JSON.stringify({ rating }),
+      });
+      toast.success(`Thanks — you rated this visit ${rating} star${rating > 1 ? "s" : ""}.`);
+      await loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save your rating");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Receipt lookup for a transaction row (payments reference their appointment)
+  const receiptFor = (tx: PaymentTransaction) =>
+    appointments.find((appt) => appt._id === tx.appointmentId);
+
   return (
     <RoleGuard allowedRoles={["USER"]}>
       <div className="mx-auto max-w-6xl px-4 py-10 space-y-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">Patient Dashboard</h1>
-            <p className="text-sm text-muted-foreground">Track consultations, download receipts, and manage pending bookings.</p>
+            <p className="text-sm text-muted-foreground">Track consultations, download receipts, manage bookings, and revisit saved specialists.</p>
           </div>
           <div className="flex gap-2">
             {(["ALL", "UPCOMING", "COMPLETED"] as const).map((key) => (
@@ -77,6 +122,39 @@ export default function PatientDashboardPage() {
           </div>
         </div>
 
+        {/* Rate Your Visits — prompt for completed consultations not yet scored */}
+        {unratedVisits.length > 0 && (
+          <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-500/10 p-5">
+            <div>
+              <h2 className="text-lg font-semibold">Rate Your Visits</h2>
+              <p className="text-xs text-muted-foreground">
+                Share feedback for consultations you&apos;ve completed — it helps your specialist and other patients.
+              </p>
+            </div>
+            {unratedVisits.map((appt) => (
+              <div
+                key={appt._id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/70 px-4 py-3"
+              >
+                <div>
+                  <p className="text-sm font-medium">{appt.doctorName || "Specialist"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {appt.department || "General"} • {appt.date} ({formatMinutes(appt.startMinutes)} – {formatMinutes(appt.endMinutes)})
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">Your score</span>
+                  <StarRating
+                    value={appt.rating}
+                    disabled={busyId === appt._id}
+                    onPick={(stars) => handleRate(appt._id, stars)}
+                  />
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* My Appointments */}
         <section id="appointments" className="space-y-3">
           <h2 className="text-lg font-semibold">My Appointments</h2>
@@ -84,7 +162,8 @@ export default function PatientDashboardPage() {
             <div className="rounded-2xl border p-8 text-center text-sm text-muted-foreground">No appointments in this view.</div>
           ) : (
             filteredAppointments.map((appt) => {
-              const canCancel = appt.status === "PENDING_PAYMENT" && appt.paymentStatus !== "PAID";
+              const canCancel =
+                ["PENDING_PAYMENT", "CONFIRMED"].includes(appt.status) && appt.paymentStatus !== "PAID";
               return (
                 <div key={appt._id} className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
@@ -98,6 +177,23 @@ export default function PatientDashboardPage() {
                     </p>
                     {appt.prescription && (
                       <p className="text-xs text-teal-700 dark:text-teal-300">Prescription: {appt.prescription}</p>
+                    )}
+                    {appt.status === "COMPLETED" && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {appt.rating ? "Your rating" : "Rate this visit"}
+                        </span>
+                        <StarRating
+                          value={appt.rating}
+                          disabled={busyId === appt._id}
+                          onPick={(stars) => handleRate(appt._id, stars)}
+                        />
+                        {appt.rating ? (
+                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                            {appt.rating}.0 / 5.0
+                          </span>
+                        ) : null}
+                      </div>
                     )}
                   </div>
 
@@ -150,25 +246,98 @@ export default function PatientDashboardPage() {
                   <th className="p-3">Amount</th>
                   <th className="p-3">Status</th>
                   <th className="p-3">Date</th>
+                  <th className="p-3">Receipt</th>
                 </tr>
               </thead>
               <tbody>
-                {payments.map((tx) => (
-                  <tr key={tx._id} className="border-b last:border-b-0">
-                    <td className="p-3 font-mono text-xs">{tx.tranId}</td>
-                    <td className="p-3">{tx.gateway}</td>
-                    <td className="p-3">{tx.doctorName || "Specialist"}</td>
-                    <td className="p-3 font-medium">৳{tx.amount}</td>
-                    <td className="p-3"><StatusBadge value={tx.status} /></td>
-                    <td className="p-3 text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                  </tr>
-                ))}
+                {payments.map((tx) => {
+                  const receipt = receiptFor(tx);
+                  return (
+                    <tr key={tx._id} className="border-b last:border-b-0">
+                      <td className="p-3 font-mono text-xs">{tx.tranId}</td>
+                      <td className="p-3">{tx.gateway}</td>
+                      <td className="p-3">{tx.doctorName || "Specialist"}</td>
+                      <td className="p-3 font-medium">৳{tx.amount}</td>
+                      <td className="p-3"><StatusBadge value={tx.status} /></td>
+                      <td className="p-3 text-xs text-muted-foreground">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                      <td className="p-3">
+                        {tx.status === "PAID" && receipt ? (
+                          <button
+                            type="button"
+                            onClick={() => downloadPaymentReceipt(receipt)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Receipt
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {payments.length === 0 && (
-                  <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No transactions recorded yet.</td></tr>
+                  <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No transactions recorded yet.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
+        </section>
+
+        {/* Saved Specialists / Wishlist */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Saved Specialists</h2>
+            <Link href="/doctors" className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
+              Browse more specialists →
+            </Link>
+          </div>
+          {saved.length === 0 ? (
+            <div className="rounded-2xl border p-8 text-center text-sm text-muted-foreground">
+              No saved specialists yet — tap the bookmark on any specialist to keep them here for quick booking.
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {saved.map((doc) => (
+                <div key={doc._id} className="flex flex-col justify-between gap-3 rounded-2xl border p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={doc.avatarUrl || DOCTOR_PLACEHOLDER}
+                        alt={doc.name}
+                        className="h-12 w-12 rounded-xl object-cover bg-muted"
+                      />
+                      <div>
+                        <p className="text-sm font-semibold">{doc.name}</p>
+                        <p className="text-xs text-muted-foreground">{doc.department} • {doc.city}</p>
+                        <p className="text-xs text-muted-foreground">{doc.clinicName}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSaved(doc._id)}
+                      aria-label="Remove from saved specialists"
+                      className="rounded-lg border p-2 hover:bg-muted"
+                    >
+                      <Bookmark className="h-4 w-4 fill-teal-600 text-teal-600" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between border-t pt-3 text-sm">
+                    <span className="font-semibold">৳{doc.fee}</span>
+                    <span className="flex items-center gap-1 text-amber-500">
+                      <Star className="h-4 w-4 fill-current" /> {doc.rating.toFixed(1)}
+                    </span>
+                    <Link
+                      href={`/doctors/${doc._id}`}
+                      className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-700"
+                    >
+                      Book
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </RoleGuard>
