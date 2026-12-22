@@ -5,17 +5,31 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Search, Star, Stethoscope } from "lucide-react";
+import {
+  Baby,
+  Brain,
+  Bone,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Search,
+  Sparkles,
+  Star,
+  Stethoscope,
+  type LucideIcon,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 
-const DEPARTMENTS = [
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Dermatology",
-  "Orthopedics",
-  "General Medicine",
+// Must stay in sync with VALID_DEPARTMENTS on the server — every card deep-links
+// to /doctors?department=<name>, so a name outside that list would show no results.
+const DEPARTMENTS: { name: string; subtitle: string; icon: LucideIcon }[] = [
+  { name: "Cardiology", subtitle: "Heart & Vascular Care", icon: Heart },
+  { name: "Neurology", subtitle: "Brain, Spine & Nerves", icon: Brain },
+  { name: "Pediatrics", subtitle: "Child Health Care", icon: Baby },
+  { name: "Dermatology", subtitle: "Skin, Hair & Allergy Care", icon: Sparkles },
+  { name: "Orthopedics", subtitle: "Bone, Muscle & Joint Care", icon: Bone },
+  { name: "General Medicine", subtitle: "Primary Care Physician", icon: Stethoscope },
 ];
 
 const STEPS = [
@@ -279,18 +293,24 @@ export default function HomePage() {
 
       {/* Departments */}
       <section id="departments" className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6">
-        <h2 className="text-2xl font-bold">Browse by Department</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Find Your Doctor From {DEPARTMENTS.length}+ Clinical Areas</h2>
+          <Link href="/doctors" className="text-sm font-medium text-teal-600 hover:underline">
+            View All →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           {DEPARTMENTS.map((dept) => (
             <Link
-              key={dept}
-              href={`/doctors?department=${encodeURIComponent(dept)}`}
-              className="group rounded-2xl border p-5 hover:border-teal-600 transition-colors flex items-center justify-between"
+              key={dept.name}
+              href={`/doctors?department=${encodeURIComponent(dept.name)}`}
+              className="group flex flex-col items-center gap-3 rounded-2xl border bg-background px-4 py-7 text-center transition-all hover:border-teal-600 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
             >
-              <span className="font-medium flex items-center gap-2.5">
-                <Stethoscope className="h-5 w-5 text-teal-600" /> {dept}
-              </span>
-              <span className="text-xs text-muted-foreground group-hover:text-teal-600">Explore →</span>
+              <dept.icon className="h-10 w-10 text-teal-600" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">{dept.name}</p>
+                <p className="text-xs text-muted-foreground">{dept.subtitle}</p>
+              </div>
             </Link>
           ))}
         </div>
