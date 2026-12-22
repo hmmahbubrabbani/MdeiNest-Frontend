@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bookmark, ShieldCheck, Star } from "lucide-react";
@@ -36,7 +36,32 @@ function feeRangeLabel(min: string, max: string): string {
   return "Any Price";
 }
 
+// URL filters come from useSearchParams, which isn't available while prerendering,
+// so the real page streams in behind a Suspense boundary that matches its layout.
 export default function DoctorsPage() {
+  return (
+    <Suspense fallback={<DoctorsPageFallback />}>
+      <DoctorsCatalog />
+    </Suspense>
+  );
+}
+
+function DoctorsPageFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold">Find Medical Specialists</h1>
+        <p className="text-sm text-muted-foreground mt-1">Filter verified doctors by department, location, fee, and rating.</p>
+      </div>
+      <div className="h-24 animate-pulse rounded-2xl border bg-muted/40" />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-48 animate-pulse rounded-2xl border bg-muted/40" />)}
+      </div>
+    </div>
+  );
+}
+
+function DoctorsCatalog() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
@@ -118,7 +143,7 @@ export default function DoctorsPage() {
   };
 
   const toggleWishlist = async (doctorId: string) => {
-    if (!user) {
+    if (user?.role !== "USER") {
       toast.error("Sign in as a patient to bookmark specialists");
       return;
     }

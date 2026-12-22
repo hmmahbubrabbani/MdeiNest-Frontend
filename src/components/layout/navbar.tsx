@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { AVATAR_PLACEHOLDER } from "@/lib/placeholder";
 import {
   ChevronDown,
@@ -37,8 +37,25 @@ function getQueueRoute(role: UserRole) {
   return "/dashboard/patient#appointments";
 }
 
-export function Navbar() {
+function NavLinkShell({ href, label, active = false }: { href: string; label: string; active?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`transition-colors hover:text-teal-600 ${active ? "text-teal-600" : "text-muted-foreground"}`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+// Reads the URL to highlight the current link. usePathname isn't available while
+// prerendering, so it's suspended with an identical inactive link as the fallback.
+function NavLink({ href, label }: { href: string; label: string }) {
   const pathname = usePathname();
+  return <NavLinkShell href={href} label={label} active={pathname === href} />;
+}
+
+export function Navbar() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,15 +99,9 @@ export function Navbar() {
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
           {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`transition-colors hover:text-teal-600 ${
-                pathname === item.href ? "text-teal-600" : "text-muted-foreground"
-              }`}
-            >
-              {item.label}
-            </Link>
+            <Suspense key={item.href} fallback={<NavLinkShell href={item.href} label={item.label} />}>
+              <NavLink href={item.href} label={item.label} />
+            </Suspense>
           ))}
         </nav>
 

@@ -1,12 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
+// useParams/useSearchParams aren't available while prerendering, so the status
+// result streams in behind Suspense; this is both its fallback and its pending state.
 export default function PaymentStatusPage() {
+  return (
+    <Suspense fallback={<VerifyingPayment />}>
+      <PaymentStatusContent />
+    </Suspense>
+  );
+}
+
+function VerifyingPayment() {
+  return (
+    <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+      <Loader2 className="mx-auto h-14 w-14 text-teal-600 animate-spin" />
+      <h1 className="text-2xl font-bold">Verifying Payment...</h1>
+      <p className="text-sm text-muted-foreground">Please wait while we confirm your transaction.</p>
+    </div>
+  );
+}
+
+function PaymentStatusContent() {
   const { status } = useParams<{ status: string }>();
   const sp = useSearchParams();
   const tranId = sp.get("tran_id");
@@ -36,15 +56,7 @@ export default function PaymentStatusPage() {
     }
   }, [status, sessionId, tranId]);
 
-  if (verifying) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
-        <Loader2 className="mx-auto h-14 w-14 text-teal-600 animate-spin" />
-        <h1 className="text-2xl font-bold">Verifying Payment...</h1>
-        <p className="text-sm text-muted-foreground">Please wait while we confirm your transaction.</p>
-      </div>
-    );
-  }
+  if (verifying) return <VerifyingPayment />;
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
