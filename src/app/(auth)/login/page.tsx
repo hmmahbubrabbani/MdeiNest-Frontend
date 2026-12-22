@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/context/auth-context";
 import { postAuthTarget } from "@/lib/auth-redirect";
+import { PasswordInput } from "@/components/auth/password-input";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in";
 
 export default function LoginPage() {
@@ -49,14 +50,12 @@ export default function LoginPage() {
           autoComplete="off"
           className="w-full rounded-lg border px-3.5 py-2.5 text-sm"
         />
-        <input
+        <PasswordInput
           required
-          type="password"
-          placeholder="Password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
+          placeholder="Password"
           autoComplete="new-password"
-          className="w-full rounded-lg border px-3.5 py-2.5 text-sm"
         />
         <button
           disabled={submitting}
