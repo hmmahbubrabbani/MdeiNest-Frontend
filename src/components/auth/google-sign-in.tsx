@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/context/auth-context";
+import { postAuthTarget } from "@/lib/auth-redirect";
 
 declare global {
   interface Window {
@@ -62,13 +63,8 @@ export function GoogleSignInButton({ role }: GoogleSignInButtonProps) {
         });
         setUser(res.user);
         toast.success(`Welcome, ${res.user.name}`);
-        const target =
-          res.user.role === "ADMIN"
-            ? "/dashboard/admin"
-            : res.user.role === "OPERATOR"
-            ? "/dashboard/operator"
-            : "/dashboard/patient";
-        router.push(target);
+        // Honors ?next= from the login wall, else the role dashboard
+        router.push(postAuthTarget(res.user.role));
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Google sign in failed");
       }

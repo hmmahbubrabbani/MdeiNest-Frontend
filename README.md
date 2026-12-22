@@ -87,6 +87,7 @@ All keys are exposed to the browser only because they are prefixed `NEXT_PUBLIC_
 - Global analytics across all doctors, departments and payments
 
 **Platform**
+- **Login wall** — every route except the homepage (plus `/login` and `/register`) requires a signed-in session; guests are redirected to the login page and return to their intended page after signing in
 - Cookie-based JWT auth that survives page refreshes and hard reloads
 - CORS locked to the configured frontend origin with credentials enabled
 - Toast notifications (Sonner) everywhere — zero browser `alert()`/`confirm()`/`prompt()`

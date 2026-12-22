@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/context/auth-context";
+import { postAuthTarget } from "@/lib/auth-redirect";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in";
 
 export default function LoginPage() {
@@ -25,13 +26,8 @@ export default function LoginPage() {
       });
       setUser(res.user);
       toast.success(`Welcome back, ${res.user.name}`);
-      const target =
-        res.user.role === "ADMIN"
-          ? "/dashboard/admin"
-          : res.user.role === "OPERATOR"
-          ? "/dashboard/operator"
-          : "/dashboard/patient";
-      router.push(target);
+      // Sends the visitor back to the page the login wall interrupted, else their dashboard
+      router.push(postAuthTarget(res.user.role));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
