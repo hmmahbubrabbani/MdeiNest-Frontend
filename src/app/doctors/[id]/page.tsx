@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import { Calendar, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
@@ -108,26 +109,122 @@ function DoctorBookingContent() {
     }
   };
 
+  // Native share sheet where available, otherwise copy the profile link
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: doctor?.name ?? "MediNest specialist", url });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return; // user closed the sheet
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Profile link copied to clipboard.");
+    } catch {
+      toast.error("Could not copy the link.");
+    }
+  };
+
+  const scrollToSlots = () => {
+    document.getElementById("slots")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   if (!doctor) return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-muted-foreground">Loading specialist...</div>;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 space-y-8">
-      <div className="rounded-2xl border p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
-        <img src={doctor.avatarUrl || DOCTOR_PLACEHOLDER} alt={doctor.name} className="h-20 w-20 rounded-2xl object-cover bg-muted" />
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold">{doctor.name}</h1>
-          <p className="text-sm text-muted-foreground">{doctor.specialization} • {doctor.department}</p>
-          <div className="flex items-center gap-1.5">
-            <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
-            <span className="text-sm font-semibold">{doctor.rating.toFixed(1)}</span>
-            <span className="text-xs text-muted-foreground">
-              {doctor.reviewCount > 0 ? `• ${doctor.reviewCount} patient ratings` : "• No ratings yet"}
+    <div className="mx-auto max-w-5xl px-4 py-8 space-y-8">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+        <Link href="/" className="hover:text-teal-600">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/doctors" className="hover:text-teal-600">Doctors</Link>
+        <span aria-hidden="true">/</span>
+        <span className="font-medium text-foreground">{doctor.name}</span>
+      </nav>
+
+      {/* Specialist profile header */}
+      <section className="rounded-2xl border bg-background p-6">
+        <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
+          {/* Photo with appointment badge */}
+          <div className="relative w-fit shrink-0">
+            <img
+              src={doctor.avatarUrl || DOCTOR_PLACEHOLDER}
+              alt={doctor.name}
+              className="h-44 w-40 rounded-2xl border bg-muted object-cover"
+            />
+            <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-teal-600 px-3.5 py-1 text-[11px] font-medium text-white shadow-sm">
+              Appointment
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">{doctor.clinicName}, {doctor.city} • License #{doctor.licenseNumber}</p>
-          <p className="text-sm font-semibold text-teal-600 pt-1">Consultation Fee: ৳{doctor.fee}</p>
+
+          {/* Name, specialty tag, stats, workplace */}
+          <div className="min-w-0 flex-1 space-y-4">
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-bold sm:text-3xl">{doctor.name}</h1>
+              <p className="text-sm text-muted-foreground">{doctor.specialization}</p>
+              <span className="inline-block bg-teal-600 py-1 pl-3 pr-5 text-xs font-medium text-white [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_50%,calc(100%_-_10px)_100%,0_100%)]">
+                {doctor.department}
+              </span>
+            </div>
+
+            {/* Experience / BMDC / Rating with dividers */}
+            <div className="flex flex-wrap gap-y-3">
+              <div className="space-y-0.5 pr-5 sm:border-r sm:border-border">
+                <p className="text-xs text-muted-foreground">Total Experience</p>
+                <p className="text-sm font-bold">{doctor.experienceYears}+ Years</p>
+              </div>
+              <div className="space-y-0.5 pr-5 sm:border-r sm:border-border sm:pl-5">
+                <p className="text-xs text-muted-foreground">BMDC Number</p>
+                <p className="text-sm font-bold">{doctor.licenseNumber}</p>
+              </div>
+              <div className="space-y-0.5 sm:pl-5">
+                <p className="text-xs text-muted-foreground">Total Rating</p>
+                <p className="flex items-center gap-1 text-sm font-bold">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  {doctor.rating.toFixed(1)} ({doctor.reviewCount})
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm">
+              <span className="text-muted-foreground">Working in </span>
+              <span className="font-medium">{doctor.clinicName}, {doctor.city}</span>
+            </p>
+          </div>
+
+          {/* Share, consultation fee, booking CTA */}
+          <div className="shrink-0 space-y-4 lg:w-52">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share this profile"
+                className="rounded-full border p-2 text-muted-foreground transition-colors hover:border-teal-600 hover:text-teal-600"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1 text-center">
+              <p className="text-sm font-semibold">Consultation Fee</p>
+              <p>
+                <span className="text-3xl font-bold text-teal-600">৳{doctor.fee}</span>{" "}
+                <span className="text-xs text-muted-foreground">(Inc. VAT)</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={scrollToSlots}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-teal-700"
+            >
+              <Calendar className="h-4 w-4" />
+              Book Appointment
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* The patient's own feedback for a completed visit with this specialist */}
       {myVisit && (
@@ -151,7 +248,7 @@ function DoctorBookingContent() {
         </div>
       )}
 
-      <div className="rounded-2xl border p-6 space-y-5">
+      <div id="slots" className="scroll-mt-24 rounded-2xl border p-6 space-y-5">
         <h2 className="text-lg font-semibold">Available Slots</h2>
         {slots.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open slots currently available.</p>
