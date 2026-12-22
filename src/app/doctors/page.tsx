@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { useAuth } from "@/context/auth-context";
-import type { Doctor } from "@/types/medinest";
+import { displayDoctorRating, type Doctor } from "@/types/medinest";
 
 // Fallback list shown until the live categories arrive (and if that request fails)
 const FALLBACK_DEPARTMENTS = [
@@ -230,9 +230,7 @@ function DoctorsCatalog() {
           {doctors.map((doc) => {
             const isSaved = wishlistIds.includes(doc._id);
             // Real patient feedback when present, seeded catalog values otherwise
-            const hasRealRatings = (doc.ratingCount ?? 0) > 0;
-            const displayRating = (hasRealRatings ? (doc.avgRating ?? 0) : doc.rating).toFixed(1);
-            const displayCount = hasRealRatings ? (doc.ratingCount ?? 0) : doc.reviewCount;
+            const { avg, count } = displayDoctorRating(doc);
             return (
               <div key={doc._id} className="rounded-2xl border p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
@@ -254,7 +252,7 @@ function DoctorsCatalog() {
                 <div className="flex items-center justify-between pt-2 border-t text-sm">
                   <span className="font-semibold">৳{doc.fee}</span>
                   <span className="flex items-center gap-1 text-amber-500">
-                    <Star className="h-4 w-4 fill-current" /> {displayRating} ({displayCount})
+                    <Star className="h-4 w-4 fill-current" /> {(avg ?? 0).toFixed(1)} ({count})
                   </span>
                   <Link href={`/doctors/${doc._id}`} className="rounded-lg bg-teal-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-teal-700">
                     View Slots

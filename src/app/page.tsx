@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
+import { displayDoctorRating } from "@/types/medinest";
 
 // Known categories with their icon + subtitle. The live list from the server decides
 // which cards render; a name an admin added falls back to a generic card. Every card
@@ -73,6 +74,8 @@ interface DoctorItem {
   fee: number;
   rating?: number;
   reviewCount?: number;
+  avgRating?: number;
+  ratingCount?: number;
   experienceYears?: number;
   isVerified?: boolean;
   avatarUrl?: string;
@@ -288,8 +291,8 @@ export default function HomePage() {
                   <h3 className="font-semibold leading-snug">{doc.name}</h3>
                   <p className="flex items-center gap-1.5 text-sm">
                     <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
-                    <span className="font-medium">{(doc.rating ?? 4.9).toFixed(1)}</span>
-                    <span className="text-muted-foreground">({doc.reviewCount ?? 0})</span>
+                    <span className="font-medium">{(displayDoctorRating(doc).avg ?? 4.9).toFixed(1)}</span>
+                    <span className="text-muted-foreground">({displayDoctorRating(doc).count})</span>
                   </p>
                   <span className="inline-block bg-teal-600 py-1 pl-3 pr-4 text-xs font-medium text-white [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_50%,calc(100%_-_10px)_100%,0_100%)]">
                     {doc.department}

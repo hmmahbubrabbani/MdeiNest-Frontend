@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { RateDoctorForm, ReadOnlyStars } from "@/components/appointments/rate-doctor-form";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { downloadConsultationNotes, downloadPaymentReceipt } from "@/lib/invoice";
-import { formatMinutes, type Appointment, type Doctor, type PaymentTransaction } from "@/types/medinest";
+import { displayDoctorRating, formatMinutes, type Appointment, type Doctor, type PaymentTransaction } from "@/types/medinest";
 
 export default function PatientDashboardPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -307,7 +307,7 @@ export default function PatientDashboardPage() {
                   <div className="flex items-center justify-between border-t pt-3 text-sm">
                     <span className="font-semibold">৳{doc.fee}</span>
                     <span className="flex items-center gap-1 text-amber-500">
-                      <Star className="h-4 w-4 fill-current" /> {doc.rating.toFixed(1)}
+                      <Star className="h-4 w-4 fill-current" /> {(displayDoctorRating(doc).avg ?? 0).toFixed(1)}
                     </span>
                     <Link
                       href={`/doctors/${doc._id}`}

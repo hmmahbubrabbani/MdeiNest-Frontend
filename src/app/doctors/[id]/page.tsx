@@ -10,7 +10,7 @@ import { AuthGuard } from "@/components/auth/auth-guard";
 import { DOCTOR_PLACEHOLDER } from "@/lib/placeholder";
 import { StarRating } from "@/components/dashboard/star-rating";
 import { useAuth } from "@/context/auth-context";
-import { formatMinutes, type Appointment, type Doctor, type DoctorSlot } from "@/types/medinest";
+import { displayDoctorRating, formatMinutes, type Appointment, type Doctor, type DoctorSlot } from "@/types/medinest";
 
 // useParams isn't available while prerendering; the booking UI streams in behind Suspense
 export default function DoctorBookingPage() {
@@ -137,6 +137,9 @@ function DoctorBookingContent() {
 
   if (!doctor) return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-muted-foreground">Loading specialist...</div>;
 
+  // Real patient aggregates when present, seeded catalog values otherwise
+  const ratingSummary = displayDoctorRating(doctor);
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-8">
       {/* Breadcrumb */}
@@ -187,7 +190,7 @@ function DoctorBookingContent() {
                 <p className="text-xs text-muted-foreground">Total Rating</p>
                 <p className="flex items-center gap-1 text-sm font-bold">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  {doctor.rating.toFixed(1)} ({doctor.reviewCount})
+                  {(ratingSummary.avg ?? 0).toFixed(1)} ({ratingSummary.count})
                 </p>
               </div>
             </div>

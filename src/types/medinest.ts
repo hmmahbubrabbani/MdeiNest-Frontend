@@ -64,6 +64,24 @@ export function formatMinutes(mins: number): string {
   return `${hour12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+/**
+ * What to show as a specialist's rating: the real patient aggregates
+ * (avgRating/ratingCount) once any visit has been rated, otherwise the
+ * seeded catalog values. avg is null only when the doctor has no rating
+ * at all — callers apply their own final fallback (e.g. the homepage 4.9).
+ */
+export function displayDoctorRating(doc: {
+  rating?: number | null;
+  reviewCount?: number;
+  avgRating?: number;
+  ratingCount?: number;
+}): { avg: number | null; count: number } {
+  if ((doc.ratingCount ?? 0) > 0) {
+    return { avg: doc.avgRating ?? 0, count: doc.ratingCount ?? 0 };
+  }
+  return { avg: doc.rating ?? null, count: doc.reviewCount ?? 0 };
+}
+
 export interface PaymentTransaction {
   _id: string;
   appointmentId: string;
