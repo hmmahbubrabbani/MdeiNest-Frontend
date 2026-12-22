@@ -14,6 +14,9 @@ interface RateDoctorFormProps {
   onSaved: () => void | Promise<void>;
   /** Horizontal stars + button only, for compact prompt rows. */
   compact?: boolean;
+  /** Prefill when editing a rating that was already submitted. */
+  initialRating?: number | null;
+  initialReview?: string;
 }
 
 /**
@@ -22,9 +25,15 @@ interface RateDoctorFormProps {
  * 500-character review. Saves through PATCH /appointments/:id/rate, shows a
  * sonner toast, then hands control back via onSaved so the caller can reload.
  */
-export function RateDoctorForm({ appointmentId, onSaved, compact = false }: RateDoctorFormProps) {
-  const [stars, setStars] = useState(0);
-  const [review, setReview] = useState("");
+export function RateDoctorForm({
+  appointmentId,
+  onSaved,
+  compact = false,
+  initialRating = null,
+  initialReview = "",
+}: RateDoctorFormProps) {
+  const [stars, setStars] = useState(initialRating ?? 0);
+  const [review, setReview] = useState(initialReview);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,13 +49,13 @@ export function RateDoctorForm({ appointmentId, onSaved, compact = false }: Rate
         body: JSON.stringify({ rating: stars, review: review.trim() }),
       });
       toast.success(`Thanks — you rated this visit ${stars} star${stars > 1 ? "s" : ""}.`);
-      setStars(0);
-      setReview("");
       try {
         await onSaved();
       } catch {
         // Save already succeeded — a failed refresh just leaves the list stale
       }
+      setStars(initialRating ?? 0);
+      setReview(initialReview);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save your rating");
     } finally {

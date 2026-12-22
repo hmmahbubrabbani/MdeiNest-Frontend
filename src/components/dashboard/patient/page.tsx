@@ -18,6 +18,8 @@ export default function PatientDashboardPage() {
   const [saved, setSaved] = useState<Doctor[]>([]);
   const [tab, setTab] = useState<"ALL" | "UPCOMING" | "COMPLETED">("ALL");
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Completed visit whose rating form is open for editing (rated visits)
+  const [editingRatingId, setEditingRatingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     const [apptRes, payRes, wishRes] = await Promise.all([
@@ -158,25 +160,46 @@ export default function PatientDashboardPage() {
                     {appt.prescription && (
                       <p className="text-xs text-teal-700 dark:text-teal-300">Prescription: {appt.prescription}</p>
                     )}
-                    {appt.status === "COMPLETED" &&
-                      (appt.rating ? (
-                        <div className="space-y-1 pt-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-muted-foreground">Your rating</span>
-                            <ReadOnlyStars value={appt.rating} />
-                            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                              {appt.rating}.0 / 5.0
-                            </span>
-                          </div>
-                          {appt.review ? (
-                            <p className="text-xs text-muted-foreground">&ldquo;{appt.review}&rdquo;</p>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div className="pt-1">
+                    {appt.status === "COMPLETED" && (
+                      <div className="space-y-2 pt-1">
+                        {appt.rating ? (
+                          <>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-medium text-muted-foreground">Your rating</span>
+                              <ReadOnlyStars value={appt.rating} />
+                              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                                {appt.rating}.0 / 5.0
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingRatingId(editingRatingId === appt._id ? null : appt._id)
+                                }
+                                className="text-xs font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-300"
+                              >
+                                {editingRatingId === appt._id ? "Cancel" : "Update rating"}
+                              </button>
+                            </div>
+                            {appt.review ? (
+                              <p className="text-xs text-muted-foreground">&ldquo;{appt.review}&rdquo;</p>
+                            ) : null}
+                            {editingRatingId === appt._id && (
+                              <RateDoctorForm
+                                appointmentId={appt._id}
+                                initialRating={appt.rating}
+                                initialReview={appt.review}
+                                onSaved={async () => {
+                                  await loadData();
+                                  setEditingRatingId(null);
+                                }}
+                              />
+                            )}
+                          </>
+                        ) : (
                           <RateDoctorForm appointmentId={appt._id} onSaved={loadData} />
-                        </div>
-                      ))}
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap gap-2">
