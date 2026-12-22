@@ -26,6 +26,8 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  // Doctor row whose review request is in flight — blocks double-clicks
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   const loadAdmin = useCallback(async () => {
     const [ovRes, docRes, usrRes, txRes, ticketRes] = await Promise.all([
@@ -52,12 +54,15 @@ export default function AdminDashboardPage() {
     id: string,
     payload: { verificationStatus?: "APPROVED" | "REJECTED"; isVerified?: boolean; isSuspended?: boolean }
   ) => {
+    setReviewingId(id);
     try {
       await apiFetch(`/admin/doctors/${id}/review`, { method: "PATCH", body: JSON.stringify(payload) });
       toast.success("Doctor listing updated.");
       await loadAdmin();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Review update failed");
+    } finally {
+      setReviewingId(null);
     }
   };
 
@@ -114,33 +119,68 @@ export default function AdminDashboardPage() {
         {/* Doctor Verification & Management */}
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Doctor Verification & Management</h2>
-          {doctors.map((doc) => (
-            <div key={doc._id} className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-sm">{doc.name} • {doc.department}</p>
-                  <StatusBadge value={doc.verificationStatus || (doc.isVerified ? "APPROVED" : "PENDING")} />
-                  {doc.isSuspended && <StatusBadge value="FAILED" />}
+          {doctors.map((doc) => {
+            // Same fallback the status badge uses
+            const status = doc.verificationStatus || (doc.isVerified ? "APPROVED" : "PENDING");
+            const isApproved = status === "APPROVED";
+            const isRejected = status === "REJECTED";
+            const busy = reviewingId === doc._id;
+            return (
+              <div key={doc._id} className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-sm">{doc.name} • {doc.department}</p>
+                    <StatusBadge value={status} />
+                    {doc.isSuspended && <StatusBadge value="FAILED" />}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    License #{doc.licenseNumber} • {doc.clinicName}, {doc.city}
+                    {doc.licenseDocumentUrl && (
+                      <a href={doc.licenseDocumentUrl} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-0.5 text-teal-600 underline">
+                        Certificate <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  License #{doc.licenseNumber} • {doc.clinicName}, {doc.city}
-                  {doc.licenseDocumentUrl && (
-                    <a href={doc.licenseDocumentUrl} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-0.5 text-teal-600 underline">
-                      Certificate <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={isApproved || busy}
+                    aria-pressed={isApproved}
+                    onClick={() => reviewDoctor(doc._id, { verificationStatus: "APPROVED", isVerified: true })}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isApproved ? "✓ Approved" : "Approve"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRejected || busy}
+                    aria-pressed={isRejected}
+                    onClick={() => reviewDoctor(doc._id, { verificationStatus: "REJECTED", isVerified: false })}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isRejected ? "✕ Rejected" : "Reject"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => reviewDoctor(doc._id, { isVerified: !doc.isVerified })}
+                    className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Toggle Badge
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => reviewDoctor(doc._id, { isSuspended: !doc.isSuspended })}
+                    className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {doc.isSuspended ? "Reactivate" : "Suspend"}
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => reviewDoctor(doc._id, { verificationStatus: "APPROVED", isVerified: true })} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white">Approve</button>
-                <button type="button" onClick={() => reviewDoctor(doc._id, { verificationStatus: "REJECTED", isVerified: false })} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white">Reject</button>
-                <button type="button" onClick={() => reviewDoctor(doc._id, { isVerified: !doc.isVerified })} className="rounded-lg border px-3 py-1.5 text-xs font-medium">Toggle Badge</button>
-                <button type="button" onClick={() => reviewDoctor(doc._id, { isSuspended: !doc.isSuspended })} className="rounded-lg border px-3 py-1.5 text-xs font-medium">
-                  {doc.isSuspended ? "Reactivate" : "Suspend"}
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
 
         {/* User Roles */}
