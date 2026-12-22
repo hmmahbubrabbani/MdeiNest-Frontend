@@ -160,6 +160,12 @@ export default function PatientDashboardPage() {
                     {appt.prescription && (
                       <p className="text-xs text-teal-700 dark:text-teal-300">Prescription: {appt.prescription}</p>
                     )}
+                    {["PENDING_PAYMENT", "CONFIRMED", "IN_PROGRESS"].includes(appt.status) && (
+                      <p className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                        <Star className="h-3.5 w-3.5" />
+                        Rating available after the visit completes
+                      </p>
+                    )}
                     {appt.status === "COMPLETED" && (
                       <div className="space-y-2 pt-1">
                         {appt.rating ? (
