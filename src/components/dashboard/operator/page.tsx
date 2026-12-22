@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, FileText, Pencil, Trash2 } from "lucide-react";
+import { CheckCircle2, FileText, History, Pencil, Trash2, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { RoleGuard } from "@/components/auth/role-guard";
@@ -40,6 +40,24 @@ const DEPARTMENTS = [
   "General Medicine",
 ];
 
+/** Minutes-of-day -> <input type="time"> value (24h HH:MM). */
+function toTimeInput(minutes: number): string {
+  const normalized = ((minutes % 1440) + 1440) % 1440;
+  const h = String(Math.floor(normalized / 60)).padStart(2, "0");
+  const m = String(normalized % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+/** <input type="time"> value -> minutes-of-day, or null when unparsable. */
+function fromTimeInput(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const mins = Number(match[2]);
+  if (hours > 23 || mins > 59) return null;
+  return hours * 60 + mins;
+}
+
 export default function OperatorDashboardPage() {
   const [stats, setStats] = useState<OperatorAnalytics>({
     totalRevenue: 0,
@@ -59,6 +77,7 @@ export default function OperatorDashboardPage() {
     department: "General Medicine",
     specialization: "",
     licenseNumber: "",
+    licenseDocumentUrl: "",
     city: "",
     clinicName: "",
     experienceYears: 0,
@@ -74,6 +93,8 @@ export default function OperatorDashboardPage() {
   });
 
   const [drafts, setDrafts] = useState<Record<string, { prescription: string; notes: string; attended: boolean }>>({});
+  // Appointment id whose patient history panel is expanded
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     const [statsRes, slotsRes, queueRes, profileRes] = await Promise.all([
@@ -169,6 +190,20 @@ export default function OperatorDashboardPage() {
     }
   };
 
+  const handleAttendance = async (appt: Appointment) => {
+    try {
+      // Attendance on its own — no status transition, so it works from any active state
+      await apiFetch(`/appointments/${appt._id}/progress`, {
+        method: "PATCH",
+        body: JSON.stringify({ attended: !appt.attended }),
+      });
+      toast.success(appt.attended ? "Attendance cleared." : "Patient marked as attended.");
+      await loadAll();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update attendance");
+    }
+  };
+
   return (
     <RoleGuard allowedRoles={["OPERATOR"]}>
       <div className="mx-auto max-w-6xl px-4 py-10 space-y-10">
@@ -218,6 +253,13 @@ export default function OperatorDashboardPage() {
                 value={profileForm.licenseNumber}
                 onChange={(e) => setProfileForm({ ...profileForm, licenseNumber: e.target.value })}
                 placeholder="License number (e.g. BMDC-C-10241)"
+                className="rounded-lg border px-3 py-2 text-sm"
+              />
+              <input
+                type="url"
+                value={profileForm.licenseDocumentUrl}
+                onChange={(e) => setProfileForm({ ...profileForm, licenseDocumentUrl: e.target.value })}
+                placeholder="License document URL (optional, e.g. link to your certificate)"
                 className="rounded-lg border px-3 py-2 text-sm"
               />
               <input
@@ -338,8 +380,30 @@ export default function OperatorDashboardPage() {
           <h2 className="text-lg font-semibold">{editingSlotId ? "Edit Consultation Slot" : "Create Consultation Slot"}</h2>
           <form onSubmit={handleSaveSlot} className="rounded-2xl border p-5 grid gap-3 sm:grid-cols-6">
             <input required type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })} className="rounded-lg border px-3 py-2 text-sm" />
-            <input required type="number" min={0} max={1439} value={slotForm.startMinutes} onChange={(e) => setSlotForm({ ...slotForm, startMinutes: Number(e.target.value) })} placeholder="Start (mins)" className="rounded-lg border px-3 py-2 text-sm" />
-            <input required type="number" min={1} max={1440} value={slotForm.endMinutes} onChange={(e) => setSlotForm({ ...slotForm, endMinutes: Number(e.target.value) })} placeholder="End (mins)" className="rounded-lg border px-3 py-2 text-sm" />
+            <input
+              required
+              type="time"
+              title="Start time"
+              aria-label="Start time"
+              value={toTimeInput(slotForm.startMinutes)}
+              onChange={(e) => {
+                const mins = fromTimeInput(e.target.value);
+                if (mins !== null) setSlotForm({ ...slotForm, startMinutes: mins });
+              }}
+              className="rounded-lg border px-3 py-2 text-sm"
+            />
+            <input
+              required
+              type="time"
+              title="End time"
+              aria-label="End time"
+              value={toTimeInput(slotForm.endMinutes)}
+              onChange={(e) => {
+                const mins = fromTimeInput(e.target.value);
+                if (mins !== null) setSlotForm({ ...slotForm, endMinutes: mins });
+              }}
+              className="rounded-lg border px-3 py-2 text-sm"
+            />
             <input required type="number" min={0} value={slotForm.fee} onChange={(e) => setSlotForm({ ...slotForm, fee: Number(e.target.value) })} placeholder="Fee (৳)" className="rounded-lg border px-3 py-2 text-sm" />
             <select value={slotForm.mode} onChange={(e) => setSlotForm({ ...slotForm, mode: e.target.value as "ONLINE" | "IN_PERSON" })} className="rounded-lg border px-3 py-2 text-sm bg-background">
               <option value="ONLINE">Online</option>
@@ -404,6 +468,14 @@ export default function OperatorDashboardPage() {
           <h2 className="text-lg font-semibold">My Patients Queue</h2>
           {queue.map((item) => {
             const draft = drafts[item._id] ?? { prescription: "", notes: "", attended: false };
+            // Most recent first; scoped to this patient's visits with this specialist
+            const priorVisits = queue
+              .filter((visit) => visit.patientId === item.patientId && visit._id !== item._id)
+              .reverse();
+            const isHistoryOpen = historyFor === item._id;
+            const canStart = item.status === "CONFIRMED";
+            const canComplete = item.status === "IN_PROGRESS";
+            const isCancelled = item.status === "CANCELLED";
             return (
               <div key={item._id} className="rounded-2xl border p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -421,6 +493,47 @@ export default function OperatorDashboardPage() {
                       <FileText className="h-3.5 w-3.5" /> Download Notes
                     </button>
                   </div>
+                </div>
+
+                {/* Patient medical history / symptom logs */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryFor(isHistoryOpen ? null : item._id)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    {isHistoryOpen ? "Hide patient history" : `View patient history (${priorVisits.length})`}
+                  </button>
+                  {isHistoryOpen && (
+                    <div className="mt-2 divide-y rounded-xl border bg-muted/30">
+                      {priorVisits.length === 0 ? (
+                        <p className="px-3 py-2.5 text-xs text-muted-foreground">
+                          No prior visits with you on record for this patient.
+                        </p>
+                      ) : (
+                        priorVisits.map((visit) => (
+                          <div key={visit._id} className="space-y-1 px-3 py-2.5 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-medium">
+                                {visit.date} • {formatMinutes(visit.startMinutes)} • {visit.mode.replace("_", " ")}
+                              </span>
+                              <StatusBadge value={visit.status} />
+                            </div>
+                            <p className="text-muted-foreground">
+                              Symptoms: {visit.symptoms || "None recorded"}
+                            </p>
+                            {visit.prescription ? (
+                              <p className="text-muted-foreground">Rx: {visit.prescription}</p>
+                            ) : null}
+                            {visit.consultationNotes ? (
+                              <p className="text-muted-foreground">Notes: {visit.consultationNotes}</p>
+                            ) : null}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -447,18 +560,53 @@ export default function OperatorDashboardPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => handleProgress(item, "IN_PROGRESS")}
-                    className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                    onClick={() => handleAttendance(item)}
+                    disabled={isCancelled}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40 ${
+                      item.attended ? "border-teal-500 text-teal-700" : ""
+                    }`}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Mark Attendance & In-Progress
+                    <UserCheck className="h-3.5 w-3.5" />
+                    {item.attended ? "Attended" : "Mark Attendance"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleProgress(item, "COMPLETED")}
-                    className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-teal-700"
-                  >
-                    Complete & Issue Rx
-                  </button>
+
+                  {canStart && (
+                    <button
+                      type="button"
+                      onClick={() => handleProgress(item, "IN_PROGRESS")}
+                      className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Start Consultation (In-Progress)
+                    </button>
+                  )}
+
+                  {canComplete && (
+                    <button
+                      type="button"
+                      onClick={() => handleProgress(item, "COMPLETED")}
+                      className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-teal-700"
+                    >
+                      Complete & Issue Rx
+                    </button>
+                  )}
+
+                  {item.status === "PENDING_PAYMENT" && (
+                    <span className="inline-flex items-center rounded-lg border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+                      Awaiting payment — progress unlocks once the booking is confirmed.
+                    </span>
+                  )}
+
+                  {item.status === "COMPLETED" && (
+                    <span className="inline-flex items-center rounded-lg border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+                      Consultation completed.
+                    </span>
+                  )}
+
+                  {isCancelled && (
+                    <span className="inline-flex items-center rounded-lg border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+                      Cancelled appointment.
+                    </span>
+                  )}
                 </div>
               </div>
             );
