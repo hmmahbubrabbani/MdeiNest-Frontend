@@ -79,7 +79,11 @@ export function GoogleSignInButton({ role }: GoogleSignInButtonProps) {
       });
       window.google.accounts.id.renderButton(containerRef.current, {
         theme: "outline",
-        size: "large",
+        // size must be "medium" (or "small") to suppress Google's personalized
+        // "Continue as <name>" variant — with "large" GIS swaps the configured
+        // text for the signed-in account's name/email/picture.
+        // https://developers.google.com/identity/gsi/web/guides/personalized-button
+        size: "medium",
         width: 400,
         text: "continue_with",
       });

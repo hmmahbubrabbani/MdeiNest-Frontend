@@ -144,6 +144,14 @@
   font-weight: 500 !important;
 }
 
+/* GIS sizes its inner face from the `size` option (medium = 32px) while the box
+   above is pinned to the 42px control height, so stretch the face to fill it. */
+.gsi-signin [role="button"] iframe {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .gsi-signin [role="button"]:hover {
   background-color: var(--muted) !important;
 }
