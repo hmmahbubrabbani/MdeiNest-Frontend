@@ -68,18 +68,18 @@ export function Footer() {
   }, []);
 
   return (
-    <footer className="border-t bg-muted/30">
+    <footer className="bg-teal-600 text-white">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
         <div className="space-y-3 md:col-span-2">
           <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-teal-600">
               <HeartPulse className="h-4 w-4" />
             </span>
             <span>
-              Medi<span className="text-teal-600">Nest</span>
+              Medi<span className="text-teal-200">Nest</span>
             </span>
           </Link>
-          <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+          <p className="max-w-md text-xs leading-relaxed text-white/80">
             Health Disclaimer: MediNest facilitates specialist discovery, appointment scheduling, and AI-assisted
             triage guidance. It does not provide emergency medical care or replace licensed physician diagnosis.
             In a life-threatening emergency, call your local emergency number immediately.
@@ -88,10 +88,10 @@ export function Footer() {
 
         <div>
           <h3 className="mb-3 text-sm font-semibold">Quick Links</h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
+          <ul className="space-y-2 text-sm text-white/80">
             {QUICK_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="hover:text-foreground">
+                <Link href={link.href} className="hover:text-white">
                   {link.label}
                 </Link>
               </li>
@@ -109,7 +109,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={label}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border hover:bg-muted"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/30 hover:bg-white/10"
               >
                 <Icon />
               </a>
@@ -118,10 +118,10 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t">
+      <div className="border-t border-white/20">
         <div
           suppressHydrationWarning
-          className="mx-auto max-w-7xl px-4 py-4 text-center text-xs text-muted-foreground sm:px-6"
+          className="mx-auto max-w-7xl px-4 py-4 text-center text-xs text-white/80 sm:px-6"
         >
           &copy; {year} MediNest. All rights reserved.
         </div>
