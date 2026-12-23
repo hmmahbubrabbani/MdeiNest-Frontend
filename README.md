@@ -8,14 +8,18 @@ MediNest lets patients discover verified specialists, view their real-time free 
 
 | | URL |
 |---|---|
-| **Frontend (Vercel)** | <!-- TODO: fill in after deploying --> `https://YOUR-VERCEL-APP.vercel.app` |
-| **Backend (Vercel)** | <!-- TODO: fill in after deploying --> `https://YOUR-VERCEL-APP.vercel.app` |
+| **Frontend (Vercel)** | `https://medinest-frontend.vercel.app` |
+| **Backend API (Vercel)** | `https://medi-nest-backend.vercel.app/api/v1` |
+| **API health check** | `https://medi-nest-backend.vercel.app/api/v1/health` → `{"ok":true,"service":"medinest-server"}` |
 
-> ⚠️ **TODO:** replace the two placeholders above with the real URLs once deployment finishes, and set the backend's `CLIENT_URL` environment variable to the **exact** frontend origin (no trailing slash) so CORS and cookie auth work.
+Both projects are deployed on Vercel and kept in sync by two environment variables — changing either one without the other breaks login:
+
+- Frontend project → `NEXT_PUBLIC_API_URL=https://medi-nest-backend.vercel.app/api/v1` (no trailing slash)
+- Backend project → `CLIENT_URL=https://medinest-frontend.vercel.app` (the exact origin CORS allows; comma-separate extra origins if needed)
 
 ## Test Credentials
 
-Seeded by `npm run seed` in the backend repository.
+All three accounts below are live in the production database (verified with `POST /api/v1/auth/login`), so you can sign in at `https://medinest-frontend.vercel.app` right away. For local development against your own database, run `npm run seed` in the backend repository first (see its README).
 
 | Role | Email | Password | Dashboard |
 |---|---|---|---|
